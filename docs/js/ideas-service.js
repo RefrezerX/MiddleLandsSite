@@ -19,7 +19,7 @@
       if (Ideas.mode === 'local') return Promise.resolve(readLocal());
       var s = Auth.session();
       return Auth.request('/ideas', { auth: !!(s && !s.demo) }).then(function (d) { return d.ideas || []; }, function (e) {
-        if (e.status === 0 || e.status >= 500) { Ideas.mode = 'local'; return readLocal(); }
+        if (e.status === 0 || e.status === 404 || e.status >= 500) { Ideas.mode = 'local'; return readLocal(); }
         throw e;
       });
     },
