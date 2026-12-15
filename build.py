@@ -21,7 +21,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "6"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "7"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -275,7 +275,7 @@ def cabinet_dialog():
           <button class="field-eye" type="button" data-eye aria-label="Показать пароль">{icon("eye")}</button></span></label>
         <p class="cab-err" data-cab-err role="alert"></p>
         <button class="btn btn-gold btn-block" type="submit"><span>Войти</span>{icon("arrow")}</button>
-        <p class="cab-note" data-demo-note hidden>Демо-режим: сайт ещё не подключён к базе сервера, поэтому пустит с любым паролем. Скин подгрузится настоящий.</p>
+        <p class="cab-note" data-demo-note hidden>Демо-режим: сайт ещё не подключён к серверу, поэтому пустит с любым паролем. Скин подгрузится настоящий.</p>
       </form>
     </section>
 
@@ -292,11 +292,12 @@ def cabinet_dialog():
           <div class="prof-panel" role="tabpanel" id="pt-1" aria-labelledby="pt-1-t">
             <dl class="prof-stats">
               <div><dt>{icon("crown")}Путь героя</dt><dd data-prof-rank>—</dd></div>
-              <div><dt>{icon("shield")}Статус аккаунта</dt><dd data-prof-status>—</dd></div>
+              <div><dt>{icon("coins")}Баланс</dt><dd data-prof-balance>—</dd></div>
               <div><dt>{icon("clock")}Время в игре</dt><dd data-prof-time>—</dd></div>
               <div><dt>{icon("server")}Сейчас</dt><dd data-prof-online>—</dd></div>
             </dl>
-            <p class="cab-note" data-demo-note hidden>Демо-режим: ранг и время в игре появятся, когда кабинет подключат к базе сервера.</p>
+            <p class="cab-note" data-prof-since hidden></p>
+            <p class="cab-note" data-demo-note hidden>Демо-режим: ранг и время в игре появятся, когда кабинет подключат к серверу.</p>
             <div class="prof-act">
               <a class="btn btn-gold" href="#" data-shop-link>{icon("shop")}Улучшить путь</a>
               <button class="btn btn-ghost" type="button" data-cab-logout>{icon("logout")}Выйти</button>
@@ -305,8 +306,8 @@ def cabinet_dialog():
           <div class="prof-panel" role="tabpanel" id="pt-2" aria-labelledby="pt-2-t" hidden>
             <form class="cab-form" data-cab-pass novalidate>
               <label class="field"><span>Текущий пароль</span><input name="old" type="password" autocomplete="current-password" required></label>
-              <label class="field"><span>Новый пароль</span><input name="new" type="password" autocomplete="new-password" minlength="6" required></label>
-              <label class="field"><span>Повтори новый пароль</span><input name="again" type="password" autocomplete="new-password" minlength="6" required></label>
+              <label class="field"><span>Новый пароль</span><input name="new" type="password" autocomplete="new-password" minlength="5" maxlength="30" required></label>
+              <label class="field"><span>Повтори новый пароль</span><input name="again" type="password" autocomplete="new-password" minlength="5" maxlength="30" required></label>
               <p class="cab-err" data-cab-err role="alert"></p>
               <button class="btn btn-gold btn-block" type="submit">{icon("key")}<span>Сменить пароль</span></button>
               <p class="cab-note">В игре то же самое делает команда <code class="cmd">/changepassword старый новый</code>.</p>

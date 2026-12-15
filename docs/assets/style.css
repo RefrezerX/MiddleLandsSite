@@ -443,6 +443,8 @@ kbd{font:700 .78em/1 var(--sans);display:inline-block;min-width:2em;text-align:c
 .prof-stats dd .rank{display:inline-flex;align-items:center;gap:8px}
 .prof-stats dd .rank i{font:800 .8rem/1 var(--mono);font-style:normal;padding:4px 7px;border-radius:7px;color:#1c1305;background:var(--amber-hi)}
 .prof-stats dd.is-ok{color:#6ee7b7}
+.prof-stats dd .prof-place{display:block;margin-top:3px;font:700 .72rem/1 var(--mono);color:var(--amber-hi);letter-spacing:.04em}
+[data-prof-since]{margin:-4px 0 12px}
 .prof-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .prof-act .btn{min-height:50px;padding:12px 20px;font-size:.98rem}
 

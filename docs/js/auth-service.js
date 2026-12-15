@@ -1,52 +1,34 @@
 /* =============================================================================
    MiddleLands — сервис авторизации личного кабинета
    -----------------------------------------------------------------------------
-   Сайт живёт на GitHub Pages, то есть он полностью статический: у него нет своего
-   сервера и доступа к базе AuthMe. Поэтому вся работа с аккаунтом собрана здесь,
-   за одним интерфейсом window.MLAuth, а интерфейс кабинета (js/cabinet.js) ничего
-   не знает о том, откуда берутся данные.
+   Сайт статический (GitHub Pages), поэтому вход идёт через плагин MLWebAPI на
+   игровом сервере. Плагин сам спрашивает у AuthMe, верен ли пароль, — ни пароли,
+   ни их хеши на сайт и в этот репозиторий не попадают.
 
-   СЕЙЧАС: DEMO_MODE = true
-     • пускает с любым корректным ником и любым непустым паролем;
-     • хранит сессию в localStorage этого браузера;
-     • скин и голова берутся по нику с mc-heads.net — они настоящие;
-     • ранг, время в игре и смена пароля — демонстрационные.
+   API плагина (JSON, CORS только для разрешённых сайтов):
+     POST {AUTH_API_URL}/login            { nick, password }  → { token, profile }
+     GET  {AUTH_API_URL}/profile          Bearer <token>      → { profile }
+     POST {AUTH_API_URL}/change-password  { old, new } + Bearer → { token, profile }
+     GET  {AUTH_API_URL}/tops                                   → { playtime[], balance[], donate[] }
+   profile = { nick, uuid, online, hours, balance, rank:{name,tier,slug}|нет,
+               role, placePlaytime, placeBalance, registered, lastLogin, firstPlayed }
 
-   КАК ПОДКЛЮЧИТЬ НАСТОЯЩУЮ БАЗУ (≈ 5 минут, бесплатно):
-     1. Разверните Cloudflare Worker, который умеет читать таблицу AuthMe
-        (обычно `authme`: колонки username / realname / password / lastlogin / regdate).
-        Worker подключается к MySQL через Cloudflare Hyperdrive или через
-        HTTP-прокси базы. Пароль AuthMe по умолчанию хранится как
-        $SHA$<соль>$<sha256(sha256(пароль) + соль)> — проверку делает Worker,
-        пароль никогда не проверяется в браузере.
-     2. Worker должен отвечать на три запроса (JSON, CORS для вашего домена):
-          POST {AUTH_API_URL}/login            body: { nick, password }
-               → 200 { token, profile }        | 401 { error: "Неверный ник или пароль" }
-          GET  {AUTH_API_URL}/profile          header: Authorization: Bearer <token>
-               → 200 { profile }               | 401
-          POST {AUTH_API_URL}/change-password  header: Authorization: Bearer <token>
-               body: { oldPassword, newPassword }
-               → 200 { ok: true }              | 400/401 { error: "…" }
-        где profile = {
-          nick:        "Steve",                // ник с правильным регистром (realname)
-          rank:        "Самурай",              // привилегия (группа LuckPerms) или null
-          rankTier:    "S",                    // C / B / B+ / A / S / S+ или null
-          status:      "active",               // active | banned | unverified
-          playtimeMin: 5230,                   // минут в игре (из Plan / статистики) или null
-          registered:  "2026-03-01T12:00:00Z", // дата регистрации или null
-          lastLogin:   "2026-12-14T18:30:00Z"  // последний вход или null
-        }
-     3. Впишите адрес Worker в AUTH_API_URL и поставьте DEMO_MODE = false.
-        Пересоберите сайт: python build.py.
+   AUTH_API_URL — HTTPS-адрес плагина (rProxy в панели хостинга → порт MLWebAPI).
+   Пока он пустой, кабинет работает в демо-режиме (LOCAL_FALLBACK).
+   Для локальной проверки адрес можно подменить: localStorage['ml-auth-api'] = 'http://127.0.0.1:25570'
    ========================================================================== */
 (function () {
   'use strict';
 
   // ---- настройки -----------------------------------------------------------
-  var DEMO_MODE = true;
-  var AUTH_API_URL = 'https://middlelands-auth.<ваш-аккаунт>.workers.dev'; // ← адрес вашего Cloudflare Worker
+  var AUTH_API_URL = 'https://middlelands-api.dynmap.xyz'; // MLWebAPI (rProxy → порт 25842)
+  var LOCAL_FALLBACK = true;        // без адреса — демо-вход, чтобы кабинет не ломался
   var SESSION_KEY = 'ml-auth-session';
-  var REQUEST_TIMEOUT = 10000;
+  var REQUEST_TIMEOUT = 12000;
+  var MIN_PASS = 5, MAX_PASS = 30;  // как в AuthMe (settings.security.minPasswordLength)
+
+  try { AUTH_API_URL = localStorage.getItem('ml-auth-api') || AUTH_API_URL; } catch (e) {}
+  var DEMO_MODE = !AUTH_API_URL && LOCAL_FALLBACK;
 
   // Ник Minecraft Java: 3–16 символов, латиница, цифры и подчёркивание.
   var NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
@@ -56,7 +38,8 @@
     var n = encodeURIComponent(nick);
     return {
       head: 'https://mc-heads.net/avatar/' + n + '/64',
-      body: 'https://mc-heads.net/body/' + n + '/right'
+      body: 'https://mc-heads.net/body/' + n + '/right',
+      skin: 'https://mc-heads.net/skin/' + n
     };
   }
 
@@ -66,33 +49,44 @@
   }
   function writeSession(s) {
     try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('ml:auth', { detail: s })); } catch (e) {}
+  }
+  function store(data, fallbackNick, token) {
+    var p = data.profile || {};
+    var s = { nick: p.nick || fallbackNick, token: data.token || token, demo: false, at: Date.now(), profile: p };
+    writeSession(s);
+    return s;
   }
 
-  // ---- запрос к Worker -----------------------------------------------------
+  // ---- запрос к MLWebAPI ---------------------------------------------------
   function api(path, opts) {
     opts = opts || {};
     var ctrl = 'AbortController' in window ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, REQUEST_TIMEOUT);
-    var headers = { 'Content-Type': 'application/json' };
+    var headers = {};
+    if (opts.body) headers['Content-Type'] = 'application/json';
     var s = readSession();
     if (opts.auth && s && s.token) headers.Authorization = 'Bearer ' + s.token;
-    return fetch(AUTH_API_URL.replace(/\/$/, '') + path, {
+    return fetch(AUTH_API_URL.replace(/\/+$/, '') + path, {
       method: opts.method || 'GET',
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctrl ? ctrl.signal : undefined,
-      credentials: 'omit'
+      credentials: 'omit',
+      cache: 'no-store'
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (!r.ok) {
-          var err = new Error(data.error || (r.status === 401 ? 'Неверный ник или пароль' : 'Сервер кабинета ответил ошибкой ' + r.status));
+          var err = new Error(data.error || (r.status === 401 ? 'Неверный ник или пароль' : 'Сервер ответил ошибкой ' + r.status));
           err.status = r.status;
           throw err;
         }
         return data;
       });
     }, function () {
-      throw new Error('Не удалось связаться с сервером кабинета. Попробуй позже.');
+      var err = new Error('Сервер сейчас недоступен (возможно, перезагружается). Попробуй через минуту.');
+      err.status = 0;
+      throw err;
     }).then(function (d) { clearTimeout(timer); return d; }, function (e) { clearTimeout(timer); throw e; });
   }
 
@@ -101,7 +95,11 @@
   // ---- публичный интерфейс -------------------------------------------------
   var MLAuth = {
     DEMO_MODE: DEMO_MODE,
+    API_URL: AUTH_API_URL,
+    MIN_PASS: MIN_PASS,
+    MAX_PASS: MAX_PASS,
     skin: skin,
+    api: function (path) { return AUTH_API_URL ? api(path) : Promise.reject(new Error('API не подключено')); },
 
     validateNick: function (nick) {
       if (!nick) return 'Впиши игровой ник';
@@ -109,10 +107,14 @@
       return '';
     },
 
-    /** Текущая сессия или null. */
-    session: function () { return readSession(); },
+    /** Текущая сессия или null. Демо-сессия при подключённом API считается недействительной. */
+    session: function () {
+      var s = readSession();
+      if (s && s.demo && !DEMO_MODE) { writeSession(null); return null; }
+      return s;
+    },
 
-    /** Вход по нику и паролю с сервера. Возвращает { nick, token, profile }. */
+    /** Вход по нику и паролю с сервера (как /login). */
     login: function (nick, password) {
       nick = (nick || '').trim();
       var bad = MLAuth.validateNick(nick);
@@ -121,45 +123,42 @@
 
       if (DEMO_MODE) {
         return wait(650).then(function () {
-          var s = {
-            nick: nick, token: 'demo', demo: true, at: Date.now(),
-            profile: { nick: nick, rank: null, rankTier: null, status: 'demo', playtimeMin: null, registered: null, lastLogin: null }
-          };
+          var s = { nick: nick, token: 'demo', demo: true, at: Date.now(), profile: { nick: nick } };
           writeSession(s);
           return s;
         });
       }
-
-      // Настоящий вход через Cloudflare Worker → база AuthMe
-      return api('/login', { method: 'POST', body: { nick: nick, password: password } }).then(function (data) {
-        var s = { nick: (data.profile && data.profile.nick) || nick, token: data.token, demo: false, at: Date.now(), profile: data.profile || {} };
-        writeSession(s);
-        return s;
-      });
+      return api('/login', { method: 'POST', body: { nick: nick, password: password } })
+        .then(function (data) { return store(data, nick); });
     },
 
-    /** Обновить профиль с сервера (ранг, время в игре). */
+    /** Свежий профиль с сервера. При истёкшем входе сессия сбрасывается. */
     refresh: function () {
-      var s = readSession();
+      var s = MLAuth.session();
       if (!s) return Promise.reject(new Error('Нет сессии'));
-      if (DEMO_MODE || s.demo) return Promise.resolve(s);
+      if (s.demo) return Promise.resolve(s);
       return api('/profile', { auth: true }).then(function (data) {
-        s.profile = data.profile || s.profile;
-        writeSession(s);
-        return s;
+        return store(data, s.nick, s.token);
       }, function (e) {
-        if (e.status === 401) writeSession(null); // токен истёк — просим войти заново
+        if (e.status === 401) writeSession(null);
         throw e;
       });
     },
 
-    /** Смена пароля (то же, что /changepassword в игре). */
+    /** Смена пароля (то же, что /changepassword в игре). Другие входы игрока сбрасываются. */
     changePassword: function (oldPassword, newPassword) {
       if (!oldPassword || !newPassword) return Promise.reject(new Error('Заполни все поля'));
-      if (newPassword.length < 6) return Promise.reject(new Error('Новый пароль — минимум 6 символов'));
+      if (newPassword.length < MIN_PASS || newPassword.length > MAX_PASS)
+        return Promise.reject(new Error('Новый пароль — от ' + MIN_PASS + ' до ' + MAX_PASS + ' символов'));
       if (oldPassword === newPassword) return Promise.reject(new Error('Новый пароль совпадает со старым'));
-      if (DEMO_MODE) return wait(600).then(function () { return { ok: true, demo: true }; });
-      return api('/change-password', { method: 'POST', auth: true, body: { oldPassword: oldPassword, newPassword: newPassword } });
+      var s = MLAuth.session();
+      if (!s) return Promise.reject(new Error('Сначала войди в кабинет'));
+      if (s.demo) return wait(600).then(function () { return { demo: true }; });
+      return api('/change-password', { method: 'POST', auth: true, body: { old: oldPassword, 'new': newPassword } })
+        .then(function (data) { return store(data, s.nick); }, function (e) {
+          if (e.status === 401) writeSession(null);
+          throw e;
+        });
     },
 
     logout: function () {

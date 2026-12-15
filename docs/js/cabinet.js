@@ -29,7 +29,9 @@
     if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
     else dlg.setAttribute('open', '');
     var s = Auth.session();
-    if (s) Auth.refresh().then(renderProfile, function () { if (!Auth.session()) show('login'); });
+    if (s) Auth.refresh().then(renderProfile, function (e) {
+      if (!Auth.session()) { show('login'); renderHeader(); toast(esc(e.message), 'info'); }
+    });
     else setTimeout(function () { loginForm.elements.nick.focus(); }, 60);
   }
   function close() {
@@ -71,6 +73,9 @@
     document.querySelectorAll('[data-cab-open]').forEach(function (b) { b.setAttribute('aria-label', s ? 'Личный кабинет: ' + s.nick : 'Личный кабинет'); });
   }
   renderHeader();
+  document.addEventListener('ml:auth', renderHeader);
+  // тихо обновляем профиль при заходе на страницу (и узнаём, не истёк ли вход)
+  if (Auth.session() && !Auth.DEMO_MODE) Auth.refresh().then(null, function () {});
 
   /* ---------------------------------------------------------- вход */
   var nickInput = loginForm.elements.nick;
@@ -130,10 +135,18 @@
   });
 
   /* ---------------------------------------------------------- профиль */
-  function hours(min) {
-    if (min == null) return null;
-    var h = Math.floor(min / 60), m = min % 60;
-    return h ? h + ' ч ' + m + ' мин' : m + ' мин';
+  function hoursText(h) {
+    if (h == null) return null;
+    if (h < 1) return Math.round(h * 60) + ' мин';
+    return (h < 10 ? h.toFixed(1).replace('.', ',') : Math.round(h).toLocaleString('ru-RU')) + ' ч';
+  }
+  function money(v) {
+    if (v == null) return null;
+    return v.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ⛃';
+  }
+  function place(n) { return n ? ' <small class="prof-place">#' + n + ' в топе</small>' : ''; }
+  function date(ms) {
+    return ms ? new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
   }
   function renderProfile(s) {
     if (!s) return;
@@ -141,20 +154,26 @@
     var sk = Auth.skin(s.nick);
     var body = $('[data-prof-body]');
     body.alt = 'Скин игрока ' + s.nick;
-    body.src = sk.body;
+    if (body.getAttribute('src') !== sk.body) body.src = sk.body;
     $('[data-prof-head]').src = sk.head;
     $('[data-prof-nick]').textContent = s.nick;
 
     var rank = $('[data-prof-rank]');
-    if (p.rank) rank.innerHTML = '<span class="rank">' + (p.rankTier ? '<i>' + esc(p.rankTier) + '</i>' : '') + esc(p.rank) + '</span>';
+    if (p.rank) rank.innerHTML = '<span class="rank">' + (p.rank.tier ? '<i>' + esc(p.rank.tier) + '</i>' : '') + esc(p.rank.name) + '</span>';
+    else if (p.role) rank.innerHTML = '<span class="rank">' + esc(p.role) + '</span>';
     else rank.textContent = s.demo ? 'Станет известен после подключения' : 'Странник — без привилегии';
+    var link = $('[data-shop-link]');
+    link.setAttribute('href', shopHref + '#' + (p.rank && p.rank.slug ? p.rank.slug : 'privileges'));
 
-    var st = $('[data-prof-status]');
-    var statusText = { active: 'Активен', banned: 'Заблокирован', unverified: 'Не подтверждён', demo: 'Демо-доступ' };
-    st.textContent = statusText[p.status] || 'Активен';
-    st.classList.toggle('is-ok', p.status === 'active');
+    var bal = money(p.balance);
+    $('[data-prof-balance]').innerHTML = bal ? esc(bal) + place(p.placeBalance) : (s.demo ? 'Нет данных в демо' : '—');
+    var t = hoursText(p.hours);
+    $('[data-prof-time]').innerHTML = t ? esc(t) + place(p.placePlaytime) : (s.demo ? 'Нет данных в демо' : '—');
 
-    $('[data-prof-time]').textContent = hours(p.playtimeMin) || (s.demo ? 'Нет данных в демо' : '—');
+    var since = $('[data-prof-since]');
+    var first = date(p.firstPlayed || p.registered);
+    since.hidden = !first;
+    if (first) since.textContent = 'На сервере с ' + first + (p.lastLogin ? ' · последний вход ' + date(p.lastLogin) : '');
     renderOnline();
   }
   function renderOnline() {
@@ -162,10 +181,17 @@
     var el = $('[data-prof-online]');
     if (!s || !el) return;
     var d = window.MLStatus;
-    if (d === undefined) { el.textContent = 'Проверяем…'; return; }
-    if (!d || !d.online) { el.textContent = 'Сервер перезагружается'; el.classList.remove('is-ok'); return; }
-    var list = (d.players && d.players.list) || [];
-    var here = list.some(function (n) { return String(n).toLowerCase() === s.nick.toLowerCase(); });
+    var here = null;
+    if (s.profile && typeof s.profile.online === 'boolean' && !s.demo) here = s.profile.online;
+    if (d && d.online) {
+      var list = (d.players && d.players.list) || [];
+      if (list.length) here = list.some(function (n) { return String(n.name || n).toLowerCase() === s.nick.toLowerCase(); });
+    }
+    if (here === null) {
+      if (d === undefined) { el.textContent = 'Проверяем…'; return; }
+      if (!d || !d.online) { el.textContent = 'Сервер перезагружается'; el.classList.remove('is-ok'); return; }
+      here = false;
+    }
     el.textContent = here ? 'В игре' : 'Не в игре';
     el.classList.toggle('is-ok', here);
   }
@@ -198,17 +224,19 @@
     $$('input', passForm).forEach(function (i) { i.removeAttribute('aria-invalid'); });
     $('[data-cab-err]', passForm).textContent = '';
     if (!f.old.value) return fail(passForm, 'Впиши текущий пароль', f.old);
-    if (f.new.value.length < 6) return fail(passForm, 'Новый пароль — минимум 6 символов', f.new);
+    if (f.new.value.length < Auth.MIN_PASS || f.new.value.length > Auth.MAX_PASS) return fail(passForm, 'Новый пароль — от ' + Auth.MIN_PASS + ' до ' + Auth.MAX_PASS + ' символов', f.new);
     if (f.new.value !== f.again.value) return fail(passForm, 'Пароли не совпадают', f.again);
     busy(passForm, true);
     Auth.changePassword(f.old.value, f.new.value).then(function (r) {
       busy(passForm, false);
       passForm.reset();
-      toast(r && r.demo ? 'Демо-режим: пароль на сервере не изменился' : 'Пароль изменён', r && r.demo ? 'info' : 'ok');
+      toast(r && r.demo ? 'Демо-режим: пароль на сервере не изменился' : 'Пароль изменён — теперь входи на сервер с новым', r && r.demo ? 'info' : 'ok');
       selectTab(tabs[0]);
+      if (r && !r.demo) renderProfile(r);
     }, function (err) {
       busy(passForm, false);
-      fail(passForm, err.message, f.old);
+      if (!Auth.session()) { show('login'); renderHeader(); toast(esc(err.message), 'info'); return; }
+      fail(passForm, err.message, err.status === 403 ? f.old : null);
     });
   });
 
