@@ -24,11 +24,14 @@
   $$('[data-demo-note]').forEach(function (n) { n.hidden = !Auth.DEMO_MODE; });
 
   /* ---------------------------------------------------------- открыть / закрыть */
-  function open() {
+  function open(tab) {
+    closeMenu();
     show(Auth.session() ? 'profile' : 'login');
+    if (Auth.session()) selectTab(tab === 'password' ? tabs[1] : tabs[0]);
     if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
     else dlg.setAttribute('open', '');
     var s = Auth.session();
+    if (s) renderProfile(s);
     if (s) Auth.refresh().then(renderProfile, function (e) {
       if (!Auth.session()) { show('login'); renderHeader(); toast(esc(e.message), 'info'); }
     });
@@ -40,9 +43,41 @@
     dlg.classList.add('is-closing');
     setTimeout(function () { dlg.classList.remove('is-closing'); dlg.close(); }, 240);
   }
+  /* мини-профиль в шапке: вошедшему — выпадающее меню, гостю — окно входа */
+  var menus = Array.prototype.slice.call(document.querySelectorAll('[data-cab-menu]'));
+  function closeMenu() {
+    menus.forEach(function (m) { m.hidden = true; });
+    document.querySelectorAll('[data-cab-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
   document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-cab-open]')) { e.preventDefault(); open(); }
+    var btn = e.target.closest('[data-cab-open]');
+    if (btn) {
+      e.preventDefault();
+      var menu = btn.parentNode.querySelector('[data-cab-menu]');
+      if (!Auth.session() || !menu) { open(); return; }
+      var willOpen = menu.hidden;
+      closeMenu();
+      menu.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) { var first = menu.querySelector('[role="menuitem"]'); if (first) first.focus({ preventScroll: true }); }
+      return;
+    }
+    var go = e.target.closest('[data-cab-go]');
+    if (go) { open(go.getAttribute('data-cab-go')); return; }
+    if (e.target.closest('[data-cab-logout-menu]')) { closeMenu(); doLogout(); return; }
+    if (!e.target.closest('[data-cab-menu]')) closeMenu();
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMenu();
+    var m = e.target.closest && e.target.closest('[data-cab-menu]');
+    if (m && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      var items = Array.prototype.slice.call(m.querySelectorAll('[role="menuitem"]'));
+      var i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    }
+  });
+  window.MLOpenCabinet = open;
   $$('[data-cab-close]').forEach(function (b) { b.addEventListener('click', close); });
   dlg.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
   // клик по затемнённому фону закрывает окно
@@ -51,7 +86,7 @@
     var r = dlg.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
   });
-  if (location.hash === '#cabinet') open();
+  if (location.hash === '#cabinet') setTimeout(open, 0);
 
   function show(name) {
     dlg.dataset.mode = name;
@@ -70,6 +105,14 @@
       }
     });
     document.querySelectorAll('[data-cab-label]').forEach(function (l) { l.textContent = s ? s.nick : 'Личный кабинет'; });
+    document.documentElement.classList.toggle('is-authed', !!s);
+    menus.forEach(function (m) {
+      if (!s) { m.hidden = true; return; }
+      var p = s.profile || {};
+      m.querySelector('[data-cab-menu-ava]').src = Auth.skin(s.nick).head;
+      m.querySelector('[data-cab-menu-nick]').textContent = s.nick;
+      m.querySelector('[data-cab-menu-rank]').textContent = p.rank ? p.rank.tier + ' · ' + p.rank.name : (p.role || (s.demo ? 'Демо-вход' : 'Странник'));
+    });
     document.querySelectorAll('[data-cab-open]').forEach(function (b) { b.setAttribute('aria-label', s ? 'Личный кабинет: ' + s.nick : 'Личный кабинет'); });
   }
   renderHeader();
@@ -155,6 +198,7 @@
     var body = $('[data-prof-body]');
     body.alt = 'Скин игрока ' + s.nick;
     if (body.getAttribute('src') !== sk.body) body.src = sk.body;
+    mount3d(s.nick);
     $('[data-prof-head]').src = sk.head;
     $('[data-prof-nick]').textContent = s.nick;
 
@@ -175,6 +219,15 @@
     since.hidden = !first;
     if (first) since.textContent = 'На сервере с ' + first + (p.lastLogin ? ' · последний вход ' + date(p.lastLogin) : '');
     renderOnline();
+  }
+  var model = null, modelNick = null, modelPending = null;
+  function mount3d(nick) {
+    if (!window.MLSkin3D || !dlg.open) return;
+    if (model) { if (modelNick !== nick) { modelNick = nick; model.setNick(nick); } return; }
+    if (modelPending) return;
+    modelNick = nick;
+    modelPending = window.MLSkin3D.mount($('[data-prof-skin]'), { nick: nick, pose: 'hero', zoom: 0.78, angle: -0.35 })
+      .then(function (m) { model = m; modelPending = null; if (modelNick !== nick) m.setNick(modelNick); });
   }
   function renderOnline() {
     var s = Auth.session();
@@ -241,7 +294,8 @@
   });
 
   // выход
-  $('[data-cab-logout]').addEventListener('click', function () {
+  $('[data-cab-logout]').addEventListener('click', doLogout);
+  function doLogout() {
     var s = Auth.session();
     Auth.logout().then(function () {
       renderHeader();
@@ -249,5 +303,5 @@
       show('login');
       toast('До встречи' + (s ? ', <b>' + esc(s.nick) + '</b>' : '') + '!', 'info');
     });
-  });
+  }
 })();

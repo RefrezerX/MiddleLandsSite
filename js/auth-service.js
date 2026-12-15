@@ -77,7 +77,9 @@
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (!r.ok) {
-          var err = new Error(data.error || (r.status === 401 ? 'Неверный ник или пароль' : 'Сервер ответил ошибкой ' + r.status));
+          var down = r.status >= 502 && r.status <= 504;
+          var err = new Error(data.error || (down ? 'Сервер сейчас перезагружается — вход заработает через пару минут.'
+            : r.status === 401 ? 'Неверный ник или пароль' : 'Сервер ответил ошибкой ' + r.status));
           err.status = r.status;
           throw err;
         }
@@ -100,6 +102,11 @@
     MAX_PASS: MAX_PASS,
     skin: skin,
     api: function (path) { return AUTH_API_URL ? api(path) : Promise.reject(new Error('API не подключено')); },
+    /** Запрос к MLWebAPI: opts = { method, body, auth } (auth — подставить токен входа). */
+    request: function (path, opts) {
+      if (!AUTH_API_URL) return Promise.reject(new Error('API не подключено'));
+      return api(path, opts).then(null, function (e) { if (e.status === 401 && opts && opts.auth) writeSession(null); throw e; });
+    },
 
     validateNick: function (nick) {
       if (!nick) return 'Впиши игровой ник';

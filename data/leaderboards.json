@@ -1,0 +1,211 @@
+{
+ "updated": 1797327746668,
+ "source": "snapshot",
+ "note": "Публичный срез статистики сервера. Живые данные приходят с MLWebAPI (/tops).",
+ "playtime": [
+  {
+   "place": 1,
+   "nick": "dear_fox",
+   "uuid": "7ab4540d-5bc4-32aa-8877-82c6c7190d9c",
+   "hours": 224.8
+  },
+  {
+   "place": 2,
+   "nick": "Johnbelarus",
+   "uuid": "09124f46-ec34-39e8-a6b7-519c0f112345",
+   "hours": 213.1
+  },
+  {
+   "place": 3,
+   "nick": "Refrezer",
+   "uuid": "01b7c92e-3e68-3f34-96bd-7e471db76e14",
+   "hours": 187.9
+  },
+  {
+   "place": 4,
+   "nick": "churchela",
+   "uuid": "8e7f9be1-3779-37eb-857e-690b6894ea26",
+   "hours": 184.5
+  },
+  {
+   "place": 5,
+   "nick": "NirvanaSoft",
+   "uuid": "fe5dc16d-79f1-3ee4-afca-42fde2ccfa96",
+   "hours": 153.2
+  },
+  {
+   "place": 6,
+   "nick": "arbus101012",
+   "uuid": "a5ac2250-afb6-3c0a-974b-a57e20a3d2aa",
+   "hours": 128.6
+  },
+  {
+   "place": 7,
+   "nick": "Inilvay",
+   "uuid": "1cec4d5f-868a-36cf-a001-4b76171684c6",
+   "hours": 125.2
+  },
+  {
+   "place": 8,
+   "nick": "__karasik__",
+   "uuid": "4fcca65d-bb72-3dfb-b133-7cf481d9e083",
+   "hours": 119.3
+  },
+  {
+   "place": 9,
+   "nick": "Mr_Mypexer",
+   "uuid": "10d746c8-67e1-36ae-86b0-567a94a64674",
+   "hours": 111.2
+  },
+  {
+   "place": 10,
+   "nick": "0tkisay_1",
+   "uuid": "b0ce119b-8559-3842-9a86-5bbc19ed332c",
+   "hours": 103.7
+  }
+ ],
+ "balance": [
+  {
+   "place": 1,
+   "nick": "Johnbelarus",
+   "uuid": "09124f46-ec34-39e8-a6b7-519c0f112345",
+   "balance": 67907.49
+  },
+  {
+   "place": 2,
+   "nick": "Mr_Mypexer",
+   "uuid": "10d746c8-67e1-36ae-86b0-567a94a64674",
+   "balance": 55928.08
+  },
+  {
+   "place": 3,
+   "nick": "dear_fox",
+   "uuid": "7ab4540d-5bc4-32aa-8877-82c6c7190d9c",
+   "balance": 46865.88
+  },
+  {
+   "place": 4,
+   "nick": "27iris",
+   "uuid": "8f10339e-8dc2-3928-83ba-26e98a2660dc",
+   "balance": 32253.6
+  },
+  {
+   "place": 5,
+   "nick": "__karasik__",
+   "uuid": "4fcca65d-bb72-3dfb-b133-7cf481d9e083",
+   "balance": 25509.63
+  },
+  {
+   "place": 6,
+   "nick": "ann1craft",
+   "uuid": "c5393e2d-9199-3683-8e14-7b9ec18142db",
+   "balance": 24094.2
+  },
+  {
+   "place": 7,
+   "nick": "igor228228",
+   "uuid": "329350d8-47f8-3819-8fb2-585b628edfc2",
+   "balance": 22560.0
+  },
+  {
+   "place": 8,
+   "nick": "sistress",
+   "uuid": "f380ca62-1082-3b55-a23e-993dd2c0cdfa",
+   "balance": 22372.7
+  },
+  {
+   "place": 9,
+   "nick": "NirvanaSoft",
+   "uuid": "fe5dc16d-79f1-3ee4-afca-42fde2ccfa96",
+   "balance": 20245.32
+  },
+  {
+   "place": 10,
+   "nick": "Vesta_mio",
+   "uuid": "7f695a7b-974d-33c6-b9e9-5aa989cbf98b",
+   "balance": 18284.21
+  }
+ ],
+ "donate": [
+  {
+   "place": 1,
+   "nick": "Johnbelarus",
+   "uuid": "09124f46-ec34-39e8-a6b7-519c0f112345",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 2,
+   "nick": "arbus101012",
+   "uuid": "a5ac2250-afb6-3c0a-974b-a57e20a3d2aa",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 3,
+   "nick": "__karasik__",
+   "uuid": "4fcca65d-bb72-3dfb-b133-7cf481d9e083",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 4,
+   "nick": "kiriki_oni",
+   "uuid": "8ebb7770-92bc-3131-846a-cf16e2d163a8",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 5,
+   "nick": "silxenced",
+   "uuid": "ed20072e-793b-33ab-be9f-d81b880170fc",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 6,
+   "nick": "sistress",
+   "uuid": "f380ca62-1082-3b55-a23e-993dd2c0cdfa",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 7,
+   "nick": "Egorchik144",
+   "uuid": "8547f053-6a4a-36ac-bf3a-2d06fe0e9038",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 8,
+   "nick": "angel",
+   "uuid": "e38d0b4f-1caf-3304-b9b3-1044e9cd4212",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 9,
+   "nick": "H0sh1k1",
+   "uuid": "4f20b705-93ae-3b81-8c67-cbeec2245a3e",
+   "rank": "Полярник",
+   "tier": "S+",
+   "slug": "polar"
+  },
+  {
+   "place": 10,
+   "nick": "0tkisay_1",
+   "uuid": "b0ce119b-8559-3842-9a86-5bbc19ed332c",
+   "rank": "Кицунэ",
+   "tier": "S",
+   "slug": "kitsune"
+  }
+ ]
+}

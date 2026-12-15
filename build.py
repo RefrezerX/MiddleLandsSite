@@ -11,6 +11,8 @@
 и в корне домена, и по подпути вроде /MiddleLandsSite/.
 """
 import html
+import datetime
+import json
 import re
 import shutil
 from pathlib import Path
@@ -21,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "7"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "8"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -120,6 +122,17 @@ ICONS = {
     "crown": '<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>',
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
     "server": '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+    "home": '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    "news": '<path d="M4 6h13v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9a2 2 0 0 1-2 2M8 10h5M8 14h5"/>',
+    "trophy": '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
+    "bulb": '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    "bug": '<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2M12 11v9"/>',
+    "up": '<path d="m6 15 6-6 6 6"/>',
+    "chevron": '<path d="m6 9 6 6 6-6"/>',
+    "play": '<path d="M7 4v16l13-8z"/>',
+    "portal": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8v10H8z"/><path d="M10 10l2 2-2 2M14 10l-2 2 2 2"/>',
+    "scale": '<path d="M12 3v18M5 21h14M4 8h16M7 8l-3 7a3 3 0 0 0 6 0zM17 8l-3 7a3 3 0 0 0 6 0z"/>',
     "grid": '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
 }
 
@@ -231,23 +244,35 @@ function mlImgFail(i){{if(i.dataset.fb){{i.src=i.dataset.fb;i.removeAttribute('d
 <a class="skip" href="#main">К содержимому</a>"""
 
 
+NAV_ITEMS = [("home", "Главная", "index.html", "home"), ("wiki", "Вики", "wiki.html", "book"),
+             ("news", "Новости", "news.html", "news"), ("tops", "Топы игроков", "tops.html", "trophy"),
+             ("ideas", "Идеи и баги", "ideas.html", "bulb"), ("shop", "Магазин", "shop.html", "shop")]
+
+
 def nav(prefix, active=""):
     home = prefix + "index.html"
-    links = [(home + "#about", "О сервере", "about"), (home + "#guides", "Механики", "mech"),
-             (home + "#events", "События", "events"), (home + "#classes", "Привилегии", "classes"),
-             (prefix + "guides/index.html", "Гайды", "guides"), (prefix + "shop.html", "Магазин", "shop")]
-    items = "".join(f'<a href="{href}"{" aria-current=page" if key == active else ""}>{label}</a>'
-                    for href, label, key in links)
+    items = "".join(f'<a href="{prefix}{href}"{" aria-current=page" if key == active else ""}>{icon(ico)}<span>{label}</span></a>'
+                    for key, label, href, ico in NAV_ITEMS)
     return f"""<header class="topbar">
   <a class="brand" href="{home}"><img src="{prefix}img/logo-small.png" alt="" width="30" height="30" onerror="this.remove()"><span>{esc(C.SITE["name"])}</span></a>
   <nav class="topnav" id="topnav" aria-label="Основное меню">{items}
-    <button class="topnav-ip" type="button" data-copy="{esc(C.SITE["ip"])}">{icon("copy")}{esc(C.SITE["ip"])}</button>
+    <div class="topnav-extra">{status_widget()}{ip_switch(compact=True)}</div>
   </nav>
   <div class="topbar-act">
     <span class="mini-status" data-status-mini data-state="loading" title="Онлайн сервера"><i aria-hidden="true"></i><b data-status-online>—</b></span>
-    <button class="cab-btn" type="button" data-cab-open aria-haspopup="dialog">
-      <span class="cab-btn-ava" data-cab-ava>{icon("user")}</span><span class="cab-btn-text" data-cab-label>Личный кабинет</span>
-    </button>
+    <div class="cab-wrap">
+      <button class="cab-btn" type="button" data-cab-open aria-haspopup="true">
+        <span class="cab-btn-ava" data-cab-ava>{icon("user")}</span><span class="cab-btn-text" data-cab-label>Личный кабинет</span>{icon("chevron", "ico cab-chev")}
+      </button>
+      <div class="cab-menu" data-cab-menu hidden role="menu">
+        <div class="cab-menu-head"><img data-cab-menu-ava alt="" width="40" height="40"><span><b data-cab-menu-nick></b><small data-cab-menu-rank></small></span></div>
+        <button type="button" role="menuitem" data-cab-go="profile">{icon("user")}Мой профиль</button>
+        <button type="button" role="menuitem" data-cab-go="password">{icon("key")}Сменить пароль</button>
+        <a role="menuitem" href="{prefix}tops.html">{icon("trophy")}Топы игроков</a>
+        <a role="menuitem" href="{prefix}ideas.html">{icon("bulb")}Предложить идею</a>
+        <button type="button" role="menuitem" class="cab-menu-out" data-cab-logout-menu>{icon("logout")}Выйти</button>
+      </div>
+    </div>
     <button class="burger" type="button" aria-controls="topnav" aria-expanded="false" aria-label="Меню">{icon("menu", "ico ico-menu")}{icon("close", "ico ico-close")}</button>
   </div>
 </header>"""
@@ -281,7 +306,7 @@ def cabinet_dialog():
 
     <section class="cab-view" data-view="profile" hidden>
       <div class="prof">
-        <div class="prof-skin"><img data-prof-body alt="" width="180" height="432"><span class="prof-plinth" aria-hidden="true"></span></div>
+        <div class="prof-skin" data-prof-skin><img data-prof-body data-skin-fallback alt="" width="180" height="432"><span class="prof-plinth" aria-hidden="true"></span><span class="prof-hint">Покрути модель мышкой</span></div>
         <div class="prof-info">
           <p class="prof-hello">Добро пожаловать,</p>
           <h2 class="prof-nick"><img data-prof-head alt="" width="40" height="40"><span data-prof-nick></span></h2>
@@ -327,7 +352,7 @@ def ext_href(url, prefix=""):
     return prefix + esc(url)
 
 
-def footer(prefix):
+def footer(prefix, scripts=()):
     links = "".join(f'<li><a href="{ext_href(url, prefix)}">{icon(key)}{esc(label)}</a></li>'
                     for key, label, url, _ in C.LINKS)
     return f"""<footer class="footer">
@@ -339,10 +364,11 @@ def footer(prefix):
     </div>
     <nav class="footer-col" aria-label="Ссылки"><p class="footer-h">Мы на связи</p><ul class="footer-links">{links}</ul></nav>
     <nav class="footer-col" aria-label="Разделы"><p class="footer-h">Сайт</p><ul class="footer-links">
-      <li><a href="{prefix}index.html#guides">{icon("grid")}Механики</a></li>
-      <li><a href="{prefix}guides/index.html">{icon("book")}Все гайды</a></li>
+      <li><a href="{prefix}wiki.html">{icon("book")}Вики и гайды</a></li>
+      <li><a href="{prefix}news.html">{icon("news")}Новости</a></li>
+      <li><a href="{prefix}tops.html">{icon("trophy")}Топы игроков</a></li>
+      <li><a href="{prefix}ideas.html">{icon("bulb")}Идеи и баги</a></li>
       <li><a href="{prefix}index.html#events">{icon("flag")}События</a></li>
-      <li><a href="{prefix}index.html#classes">{icon("crown")}Привилегии</a></li>
     </ul></nav>
   </div>
   <p class="footer-legal wrap">MiddleLands не связан с Mojang Studios и Microsoft. Minecraft — товарный знак Mojang Synergies AB.</p>
@@ -352,7 +378,9 @@ def footer(prefix):
 <button class="to-top" type="button" aria-label="Наверх">{icon("arrow")}</button>
 <script src="{prefix}assets/main.js?v={ASSET_V}" defer></script>
 <script src="{prefix}js/auth-service.js?v={ASSET_V}" defer></script>
+<script src="{prefix}js/skin3d.js?v={ASSET_V}" defer></script>
 <script src="{prefix}js/cabinet.js?v={ASSET_V}" defer></script>
+{"".join(f'<script src="{prefix}{x}?v={ASSET_V}" defer></script>' for x in scripts)}
 </body>
 </html>"""
 
@@ -488,6 +516,8 @@ def page_index():
     <a class="hero-scroll" href="#about" aria-label="Листать вниз"><span></span></a>
   </section>
 
+  {home_hub()}
+
   <section class="sec wrap" id="about">
     <header class="sec-head reveal"><p class="eyebrow">О сервере</p><h2 class="h2">Что такое MiddleLands</h2></header>
     <div class="bento">
@@ -495,6 +525,8 @@ def page_index():
       <ul class="bento-facts reveal">{facts}</ul>
     </div>
   </section>
+
+  {home_news()}
 
   <section class="sec wrap" id="realms">
     <header class="sec-head reveal"><p class="eyebrow">Четыре мира</p><h2 class="h2">Земли</h2></header>
@@ -598,7 +630,7 @@ def page_guide(g, i):
     gi = GUIDE_ICON.get(g["slug"], "book")
     return head(f'{g["title"]} — гайд MiddleLands', g["lead"], p, "page-guide") + f"""
 <div class="progress" aria-hidden="true"></div>
-{nav(p, "guides")}
+{nav(p, "wiki")}
 <header class="g-hero">
   <div class="g-hero-bg" data-parallax>{photo(g["img"], "", "g-hero-photo", p, gi)}</div>
   <div class="g-hero-in wrap">
@@ -637,7 +669,7 @@ def page_guides_index():
         groups.append(f'<section class="gi-group reveal"><h2>{icon(GROUP_ICON.get(grp, "book"))}{esc(grp)}</h2><ul>{items}</ul></section>')
     return head("Гайды по механикам — MiddleLands", "Все уникальные механики сервера MiddleLands: от первых шагов до королевств.", p, "page-guide page-guides") + f"""
 <div class="progress" aria-hidden="true"></div>
-{nav(p, "guides")}
+{nav(p, "wiki")}
 <header class="g-hero g-hero-index">
   <div class="g-hero-bg" data-parallax>{photo("img/hero.jpg", "", "g-hero-photo", p, "book")}</div>
   <div class="g-hero-in wrap">
@@ -749,7 +781,7 @@ def page_shop():
     </div>
   </div>
 </article>"""
-    toc = [("privileges", "Привилегии"), ("pass", "Боевой пропуск"), ("cases", "Кейсы"), ("how", "Как оплатить в гривнах"), ("faq", "Вопросы")]
+    toc = [("privileges", "Привилегии"), ("compare", "Сравнение"), ("pass", "Боевой пропуск"), ("cases", "Кейсы"), ("how", "Как оплатить в гривнах"), ("faq", "Вопросы")]
     return head("Официальный магазин — MiddleLands", "Привилегии, боевой пропуск и кейсы сервера MiddleLands. Оплата в рублях, белорусских рублях и гривнах.", p, "page-shop") + f"""
 {nav(p, "shop")}
 <main id="main" class="shop wrap">
@@ -776,6 +808,8 @@ def page_shop():
     <p class="shop-sec-lead">Классы выстроены лестницей: от C до S+. Каждая следующая включает всё, что дают привилегии ниже, а при апгрейде доплачиваешь только разницу.</p>
     <div class="sp-list">{privs}</div>
   </section>
+
+  {priv_compare()}
 
   <section class="shop-sec" id="pass">
     <h2>Боевой пропуск и поддержка</h2>
@@ -805,7 +839,370 @@ def page_shop():
     <details class="shop-q"><summary>Что значит «30 дней» и «Навсегда»?</summary><p>«30 дней» — привилегия на месяц, потом её можно продлить. «Навсегда» — без срока, пока существует сервер.</p></details>
   </section>
 </main>
+""" + footer(p, ["js/compare.js"])
+
+
+# ------------------------------------------------------------------ данные: новости, топы
+def news_data():
+    f = ROOT / "data" / "news.json"
+    if not f.is_file():
+        return []
+    posts = json.loads(f.read_text(encoding="utf-8")).get("posts", [])
+    return sorted(posts, key=lambda x: x["date"], reverse=True)
+
+
+def tops_data():
+    f = ROOT / "data" / "leaderboards.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {"playtime": [], "balance": [], "donate": []}
+
+
+MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+
+
+def ru_date(iso):
+    y, m, d = iso[:10].split("-")
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
+
+
+def news_body(text):
+    """Текст поста из Discord: **заголовок** строкой, • пункты, абзацы."""
+    out, items = [], []
+    def flush():
+        if items:
+            out.append("<ul>" + "".join(f"<li>{inline(x)}</li>" for x in items) + "</ul>")
+            items.clear()
+    for ln in text.split("\n"):
+        ln = ln.strip()
+        if not ln:
+            flush(); continue
+        if ln.startswith("• "):
+            items.append(ln[2:]); continue
+        flush()
+        m = re.match(r"^\*\*(.+)\*\*$", ln)
+        out.append(f"<h3>{esc(m.group(1))}</h3>" if m else f"<p>{inline(ln)}</p>")
+    flush()
+    return "".join(out)
+
+
+NEWS_TAG_ICON = {"Обновление": "anvil", "Событие": "star", "Анонс": "play", "Сервер": "server", "Команда": "user", "Мир": "globe"}
+
+
+def news_card(n, prefix="", full=True):
+    tag = n.get("tag", "Новости")
+    yt = (n.get("link") or {}).get("youtube")
+    media = ""
+    if yt and full:
+        media = (f'<a class="nw-media" href="https://www.youtube.com/watch?v={esc(yt)}" target="_blank" rel="noopener">'
+                 f'<img src="https://i.ytimg.com/vi/{esc(yt)}/hqdefault.jpg" alt="Превью видео: {esc(n["title"])}" loading="lazy" width="480" height="360">'
+                 f'<span class="nw-play">{icon("play")}</span></a>')
+    if full:
+        body = news_body(n["body"])
+    else:
+        plain = " ".join(l.strip("• ").strip() for l in n["body"].split("\n") if l.strip() and not l.strip().startswith("**"))
+        body = f'<p>{esc(plain[:160].rsplit(" ", 1)[0])}…</p>'
+    link = n.get("link") or {}
+    actions = ""
+    if full:
+        actions = ('<div class="nw-act">' + (f'<a class="btn btn-gold" href="{esc(link["href"])}" target="_blank" rel="noopener">{icon("play")}{esc(link["label"])}</a>' if link.get("href") else "")
+                   + f'<a class="btn btn-ghost" href="{esc(n["url"])}" target="_blank" rel="noopener">{icon("discord")}Открыть в Discord</a></div>')
+    cls = "nw-card glow" + ("" if full else " nw-short")
+    href_open = f'<a class="nw-cover-link" href="{prefix}news.html#n{n["id"]}" aria-label="{esc(n["title"])}"></a>' if not full else ""
+    return f"""<article class="{cls}" id="n{n['id']}" data-tag="{esc(tag)}">{href_open}
+  <header class="nw-head">
+    <img class="nw-ava" src="{prefix}img/logo-small.png" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
+    <div><p class="nw-author">MiddleLands <span class="nw-bot">Новости</span></p><time datetime="{esc(n['date'])}">{ru_date(n['date'])}</time></div>
+    <span class="nw-tag">{icon(NEWS_TAG_ICON.get(tag, 'news'))}{esc(tag)}</span>
+  </header>
+  <h2 class="nw-title">{esc(n['title'])}</h2>
+  <div class="nw-body">{body}</div>
+  {media}{actions}
+</article>"""
+
+
+def fmt_num(v, digits=0):
+    s = f"{v:,.{digits}f}".replace(",", " ").replace(".", ",")
+    return s
+
+
+def top_rows(kind, rows):
+    out = []
+    for r in rows:
+        if kind == "playtime":
+            val = f'{fmt_num(r["hours"], 1 if r["hours"] < 100 else 0)} ч'
+        elif kind == "balance":
+            val = f'{fmt_num(r["balance"])} ⛃'
+        else:
+            val = f'<span class="tp-tier">{esc(r["tier"])}</span>{esc(r["rank"])}'
+        out.append(f'<li><button type="button" class="tp-row{" is-first" if r["place"] == 1 else ""}" data-nick="{esc(r["nick"])}" aria-pressed="{"true" if r["place"] == 1 else "false"}">'
+                   f'<span class="tp-place">{r["place"]}</span>'
+                   f'<img class="tp-ava" src="https://mc-heads.net/avatar/{esc(r["nick"])}/32" alt="" width="28" height="28" loading="lazy">'
+                   f'<span class="tp-nick">{esc(r["nick"])}</span><span class="tp-val">{val}</span></button></li>')
+    return "".join(out)
+
+
+# ------------------------------------------------------------------ вики
+def _plain(t):
+    t = re.sub(r"\*\*|`|\[|\]", "", t)
+    t = re.sub(r"^\|.*$", " ", t, flags=re.M)
+    t = re.sub(r"^(#+ |> |- |\d+\. )", "", t, flags=re.M)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def page_wiki():
+    p = ""
+    index = [{"slug": g["slug"], "title": g["title"], "group": g["group"], "lead": g["lead"],
+              "icon": GUIDE_ICON.get(g["slug"], "book"),
+              "secs": [[t, _plain(b)[:700]] for t, b in g["sections"]] + ([["Советы", _plain(" ".join(g["tips"]))[:500]]] if g["tips"] else [])
+              + ([["Команды", " ".join(c + " " + d for c, d in g["cmds"])[:500]]] if g["cmds"] else [])}
+             for g in C.GUIDES]
+    icons_json = {k: ICONS[k] for k in set(GUIDE_ICON.values()) | {"book", "arrow"}}
+    chips = '<button type="button" class="chip-btn" aria-pressed="true" data-wiki-group="*">' + icon("grid") + f'Все<small>{len(C.GUIDES)}</small></button>' + "".join(
+        f'<button type="button" class="chip-btn" aria-pressed="false" data-wiki-group="{esc(gr)}">{icon(GROUP_ICON.get(gr, "book"))}{esc(gr)}'
+        f'<small>{sum(1 for g in C.GUIDES if g["group"] == gr)}</small></button>' for gr in C.GROUPS_ORDER)
+    cards = "".join(
+        f'<li data-group="{esc(g["group"])}"><a class="wk-card glow" href="guides/{g["slug"]}.html" data-tilt>'
+        f'<span class="wk-ico">{icon(GUIDE_ICON.get(g["slug"], "book"))}</span>'
+        f'<span class="wk-text"><span class="wk-group">{esc(g["group"])} · {len(g["sections"])} разделов</span>'
+        f'<span class="wk-title">{esc(g["title"])}</span><span class="wk-lead">{esc(g["lead"])}</span></span>'
+        f'{icon("arrow", "ico wk-arr")}</a></li>' for g in C.GUIDES)
+    return head("Вики MiddleLands — все механики сервера", "Поиск по всем гайдам MiddleLands: ремёсла, классы, мобы, королевства, команды.", p, "page-wiki") + f"""
+{nav(p, "wiki")}
+<header class="pg-hero">
+  <div class="pg-hero-bg" data-parallax>{photo("img/hero.jpg", "", "g-hero-photo", p, "book")}</div>
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Вики</p>
+    <h1 class="pg-title">{icon("book", "ico pg-title-ico")}Вики MiddleLands</h1>
+    <p class="pg-lead">{len(C.GUIDES)} гайдов и {sum(len(g["sections"]) for g in C.GUIDES)} разделов о механиках сервера. Начни печатать — найдём нужное место в любом гайде.</p>
+    <div class="wk-search" role="search">
+      {icon("search")}
+      <input type="search" id="wiki-q" placeholder="Например: закалка, лихорадка, /k create, шалкер" autocomplete="off" aria-label="Поиск по вики">
+      <kbd>/</kbd>
+    </div>
+  </div>
+</header>
+<main id="main" class="wk-layout wrap">
+  <aside class="side wk-side"><a class="side-home" href="index.html">{icon("back")}На главную</a><nav aria-label="Гайды">{guide_nav(p)}</nav></aside>
+  <div class="wk-main">
+    <div class="chips" role="group" aria-label="Категории">{chips}</div>
+    <p class="wk-count" aria-live="polite" data-wiki-count></p>
+    <ol class="wk-results" data-wiki-results hidden></ol>
+    <ul class="wk-grid" data-wiki-grid>{cards}</ul>
+    <p class="wk-empty" data-wiki-empty hidden>Ничего не нашли. Попробуй другое слово или <a href="ideas.html">предложи статью</a>.</p>
+  </div>
+</main>
+<script type="application/json" id="wiki-index">{json.dumps({"guides": index, "icons": icons_json}, ensure_ascii=False).replace("</", "<\\/")}</script>
+""" + footer(p, ["js/wiki.js"])
+
+
+# ------------------------------------------------------------------ новости
+def page_news():
+    p = ""
+    posts = news_data()
+    tags = sorted({x.get("tag", "Новости") for x in posts})
+    chips = '<button type="button" class="chip-btn" aria-pressed="true" data-news-tag="*">' + icon("grid") + f'Все<small>{len(posts)}</small></button>' + "".join(
+        f'<button type="button" class="chip-btn" aria-pressed="false" data-news-tag="{esc(t)}">{icon(NEWS_TAG_ICON.get(t, "news"))}{esc(t)}'
+        f'<small>{sum(1 for x in posts if x.get("tag") == t)}</small></button>' for t in tags)
+    cards = "".join(news_card(x, p) for x in posts)
+    return head("Новости MiddleLands", "Обновления, события и анонсы сервера MiddleLands из нашего Discord.", p, "page-news") + f"""
+{nav(p, "news")}
+<header class="pg-hero pg-hero-sm">
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Новости</p>
+    <h1 class="pg-title">{icon("news", "ico pg-title-ico")}Новости</h1>
+    <p class="pg-lead">Всё, что выходит в канале «новости» нашего Discord: обновления, события и анонсы.</p>
+    <div class="pg-hero-act"><a class="btn btn-ghost" href="{esc(C.LINKS[2][2])}" target="_blank" rel="noopener">{icon("discord")}Наш Discord</a></div>
+  </div>
+</header>
+<main id="main" class="nw-layout wrap">
+  <div class="chips" role="group" aria-label="Темы">{chips}</div>
+  <div class="nw-feed">{cards}</div>
+</main>
+<script>
+document.addEventListener('click',function(e){{var b=e.target.closest('[data-news-tag]');if(!b)return;var t=b.getAttribute('data-news-tag');
+document.querySelectorAll('[data-news-tag]').forEach(function(x){{x.setAttribute('aria-pressed',String(x===b))}});
+document.querySelectorAll('.nw-card').forEach(function(c){{c.hidden=t!=='*'&&c.getAttribute('data-tag')!==t}})}});
+</script>
 """ + footer(p)
+
+
+# ------------------------------------------------------------------ топы
+TOP_BOARDS = [
+    ("donate", "Топ привилегий", "crown", "sit", "Самые высокие пути героя на сервере", "Сидит на троне привилегий"),
+    ("playtime", "Топ онлайна", "clock", "lean", "Больше всех часов в Срединных землях", "Не вылезает с сервера"),
+    ("balance", "Топ богачей", "coins", "hero", "Самый толстый кошелёк в монетах ⛃", "Хозяин рынка"),
+]
+
+
+def page_tops():
+    p = ""
+    d = tops_data()
+    boards = []
+    for key, title, ico, pose, lead, motto in TOP_BOARDS:
+        rows = d.get(key, [])
+        first = rows[0]["nick"] if rows else "Steve"
+        boards.append(f"""<section class="tp-board glow" data-board="{key}" data-pose="{pose}" style="--i:{len(boards)}">
+  <div class="tp-stage" data-tp-stage>
+    <img class="tp-fallback" data-skin-fallback src="https://mc-heads.net/body/{esc(first)}/right" alt="" width="120" height="270">
+    <span class="tp-crown">{icon("crown")}</span>
+  </div>
+  <header class="tp-head">
+    <span class="tp-ico">{icon(ico)}</span>
+    <div><h2>{esc(title)}</h2><p>{esc(lead)}</p></div>
+  </header>
+  <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small>{esc(motto)}</small></p>
+  <ol class="tp-list" data-tp-list="{key}">{top_rows(key, rows)}</ol>
+</section>""")
+    return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ привилегий, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops") + f"""
+{nav(p, "tops")}
+<header class="pg-hero pg-hero-sm">
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Топы игроков</p>
+    <h1 class="pg-title">{icon("trophy", "ico pg-title-ico")}Топы игроков</h1>
+    <p class="pg-lead">Лидеры сервера в 3D. Нажми на любого игрока в списке — модель над таблицей сменится на его скин.</p>
+    <p class="tp-updated" data-tp-updated>Данные на {ru_date(datetime.datetime.fromtimestamp(d.get("updated", 0) / 1000).strftime("%Y-%m-%d")) if d.get("updated") else "—"}</p>
+  </div>
+</header>
+<main id="main" class="tp-layout wrap">
+  <div class="tp-grid">{"".join(boards)}</div>
+  <p class="tp-note">Топы обновляются с сервера каждые 5 минут. Администрация в топах не участвует.</p>
+</main>
+""" + footer(p, ["js/tops.js"])
+
+
+# ------------------------------------------------------------------ идеи и баги
+def page_ideas():
+    p = ""
+    filters = [("top", "В топе", "up"), ("new", "Новые", "clock"), ("idea", "Идеи", "bulb"), ("bug", "Баги", "bug"), ("done", "Реализовано", "check")]
+    tabs = "".join(f'<button type="button" class="chip-btn" aria-pressed="{"true" if k == "top" else "false"}" data-idea-filter="{k}">{icon(i)}{t}</button>'
+                   for k, t, i in filters)
+    return head("Идеи и баги — MiddleLands", "Предложи идею для сервера MiddleLands или сообщи о баге. Голосуй за лучшие предложения.", p, "page-ideas") + f"""
+{nav(p, "ideas")}
+<header class="pg-hero pg-hero-sm">
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Идеи и баги</p>
+    <h1 class="pg-title">{icon("bulb", "ico pg-title-ico")}Идеи и баги</h1>
+    <p class="pg-lead">Предлагай, что добавить на сервер, и сообщай о багах. Голосуй за то, что нравится: самые популярные идеи берём в работу первыми.</p>
+  </div>
+</header>
+<main id="main" class="id-layout wrap">
+  <section class="id-form-wrap glow" aria-labelledby="id-form-h">
+    <h2 id="id-form-h">{icon("sign")}Новое предложение</h2>
+    <form class="id-form" data-idea-form novalidate>
+      <div class="id-type" role="radiogroup" aria-label="Тип">
+        <label><input type="radio" name="type" value="idea" checked><span>{icon("bulb")}Идея</span></label>
+        <label><input type="radio" name="type" value="bug"><span>{icon("bug")}Баг</span></label>
+      </div>
+      <label class="field"><span>Заголовок</span><input name="title" maxlength="80" required placeholder="Коротко: что добавить или что сломалось"></label>
+      <label class="field"><span>Описание</span><textarea name="text" rows="5" maxlength="1000" required placeholder="Для бага: где, что делал, что ожидал и что произошло. Для идеи: как это должно работать."></textarea></label>
+      <p class="id-author" data-idea-author></p>
+      <p class="cab-err" data-cab-err role="alert"></p>
+      <button class="btn btn-gold btn-block" type="submit">{icon("arrow")}<span>Отправить</span></button>
+      <p class="cab-note" data-idea-mode></p>
+    </form>
+  </section>
+  <section class="id-feed-wrap" aria-labelledby="id-feed-h">
+    <h2 id="id-feed-h" class="sr">Предложения игроков</h2>
+    <div class="chips" role="group" aria-label="Фильтр">{tabs}</div>
+    <ol class="id-feed" data-idea-feed aria-live="polite"><li class="id-loading">Загружаем предложения…</li></ol>
+  </section>
+</main>
+""" + footer(p, ["js/ideas-service.js", "js/ideas.js"])
+
+
+# ------------------------------------------------------------------ 404
+def page_404():
+    page = head("Портал никуда не ведёт — MiddleLands", "Такой страницы нет.", "", "page-404") + f"""
+{nav("")}
+<main id="main" class="nf">
+  <div class="nf-stars" aria-hidden="true"></div>
+  <div class="nf-portal" aria-hidden="true">
+    <div class="nf-frame">{"".join(f'<i class="nf-eye" style="--k:{k}"></i>' for k in range(12))}</div>
+    <div class="nf-void"></div>
+  </div>
+  <div class="nf-text">
+    <p class="eyebrow">Ошибка 404</p>
+    <h1>Портал никуда не ведёт</h1>
+    <p>Похоже, в рамке не хватает Ока Эндера. Такой страницы нет — вернись на спавн.</p>
+    <div class="nf-act"><a class="btn btn-gold" href="index.html">{icon("home")}На главную</a><a class="btn btn-ghost" href="wiki.html">{icon("book")}В вики</a></div>
+  </div>
+</main>
+""" + footer("")
+    # GitHub Pages отдаёт 404.html на любой глубине — относительные пути считаем от корня сайта
+    base = ("<script>(function(){var p=location.pathname.split('/');var root=p[1]==='MiddleLandsSite'?'/MiddleLandsSite/':'/';"
+            "document.write('<base href=\"'+root+'\">')})();</script>")
+    return page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + base, 1)
+
+
+# ------------------------------------------------------------------ сравнение привилегий
+PRIV_TAGS = {
+    "polar": ["pvp", "farm"], "kitsune": ["pvp"], "samurai": ["pvp"], "blackmarket": ["pvp", "farm"],
+    "tiki": ["farm"], "shark": ["pvp"], "farmer": ["farm", "craft"], "gatherer": ["farm", "craft"], "fisher": ["craft", "farm"],
+}
+TAG_NAMES = [("pvp", "PvP", "shield"), ("farm", "Фарм", "skull"), ("craft", "Ремёсла", "anvil")]
+
+
+def priv_compare():
+    privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][1][1]))
+    rows = []
+    for x in privs:
+        v30, vf = x["variants"]
+        tags = PRIV_TAGS.get(x["slug"], [])
+        tg = "".join(f'<span class="cmp-tag cmp-{t}">{n}</span>' for t, n, _ in TAG_NAMES if t in tags)
+        role = x["short"].split("·", 1)[1].strip() if "·" in x["short"] else x["short"]
+        rows.append(f'<tr data-tags="{" ".join(tags)}" style="--acc:{x["accent"]}"><th scope="row"><a href="#{x["slug"]}"><span class="cmp-tier">{esc(x["tier"])}</span>{esc(x["name"])}</a></th>'
+                    f'<td class="cmp-role">{esc(role)}</td><td>{tg}</td><td class="num">{v30[1]} ₽<small>{v30[2]} ₴</small></td>'
+                    f'<td class="num"><b>{vf[1]} ₽</b><small>{vf[2]} ₴</small></td></tr>')
+    opts = "".join(f'<option value="{x["slug"]}" data-rub="{x["variants"][1][1]}" data-uah="{x["variants"][1][2]}">{esc(x["tier"])} · {esc(x["name"])} — {x["variants"][1][1]} ₽</option>' for x in privs)
+    flt = '<button type="button" class="chip-btn" aria-pressed="true" data-cmp="*">' + icon("grid") + 'Все</button>' + "".join(
+        f'<button type="button" class="chip-btn" aria-pressed="false" data-cmp="{t}">{icon(i)}{n}</button>' for t, n, i in TAG_NAMES)
+    return f"""<section class="shop-sec" id="compare">
+    <h2>Сравнить привилегии</h2>
+    <p class="shop-sec-lead">Отфильтруй по стилю игры и посчитай, сколько стоит апгрейд: доплачиваешь только разницу между привилегиями «навсегда».</p>
+    <div class="cmp glow" data-byn="{SD.RUB_PER_BYN}">
+      <div class="chips" role="group" aria-label="Стиль игры">{flt}</div>
+      <div class="table-wrap"><table class="cmp-table"><thead><tr><th>Привилегия</th><th>Роль</th><th>Стиль</th><th class="num">30 дней</th><th class="num">Навсегда</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+      <div class="cmp-calc">
+        <label class="field"><span>Сейчас у меня</span><select data-cmp-from><option value="" data-rub="0" data-uah="0">Ничего (Странник)</option>{opts}</select></label>
+        <span class="cmp-arrow" aria-hidden="true">{icon("arrow")}</span>
+        <label class="field"><span>Хочу</span><select data-cmp-to>{opts}</select></label>
+        <output class="cmp-out" data-cmp-out aria-live="polite"></output>
+      </div>
+    </div>
+  </section>"""
+
+
+# ------------------------------------------------------------------ главная: хаб и новости
+def home_hub():
+    d = tops_data()
+    posts = news_data()
+    lead_pt = d.get("playtime", [{}])[0].get("nick", "") if d.get("playtime") else ""
+    last = posts[0]["title"] if posts else "Обновления сервера"
+    hub = [
+        ("wiki.html", "book", "Вики", f"{len(C.GUIDES)} гайдов с поиском", ""),
+        ("news.html", "news", "Новости", last, ""),
+        ("tops.html", "trophy", "Топы игроков", f"Лидер онлайна — {lead_pt}" if lead_pt else "Лидеры сервера в 3D", ""),
+        ("ideas.html", "bulb", "Идеи и баги", "Предложи и проголосуй", ""),
+        ("shop.html", "shop", "Магазин", "Привилегии, пропуск, кейсы", ""),
+        ("#cabinet", "user", "Личный кабинет", "Профиль, скин и пароль", "data-cab-open"),
+    ]
+    tiles = "".join(
+        f'<li style="--i:{n}"><a class="hub-card glow" href="{href}" {attr} data-tilt><span class="hub-ico">{icon(ico)}</span>'
+        f'<span class="hub-t">{esc(t)}</span><span class="hub-s">{esc(sub)}</span>{icon("arrow", "ico hub-arr")}</a></li>'
+        for n, (href, ico, t, sub, attr) in enumerate(hub))
+    return f'<nav class="hub wrap" aria-label="Разделы сайта"><ul class="hub-grid reveal">{tiles}</ul></nav>'
+
+
+def home_news():
+    posts = news_data()[:3]
+    if not posts:
+        return ""
+    return f"""<section class="sec wrap" id="news">
+    <header class="sec-head sec-head-split reveal">
+      <div><p class="eyebrow">Из Discord</p><h2 class="h2">Новости</h2></div>
+      <p>Обновления, события и анонсы сервера. <a class="link-more" href="news.html">Все новости {icon("arrow")}</a></p>
+    </header>
+    <div class="nw-row reveal">{"".join(news_card(x, "", full=False) for x in posts)}</div>
+  </section>"""
 
 
 # ------------------------------------------------------------------ сборка
@@ -820,8 +1217,12 @@ def build():
     for i, g in enumerate(C.GUIDES):
         (OUT / "guides" / f'{g["slug"]}.html').write_text(page_guide(g, i), encoding="utf-8")
     (OUT / "shop.html").write_text(page_shop(), encoding="utf-8")
+    if (ROOT / "data").exists():
+        shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
+    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("404", page_404)):
+        (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"Готово: {OUT} — {len(C.GUIDES) + 3} страниц")
+    print(f"Готово: {OUT} — {len(C.GUIDES) + 8} страниц")
     if MISSING:
         print(f"Пока без картинок ({len(MISSING)}), вместо них заглушки. Положите файлы в эти пути и пересоберите:")
         for m in sorted(MISSING):

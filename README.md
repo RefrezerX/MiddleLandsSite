@@ -33,3 +33,15 @@
 Скопируйте любой блок в списке `GUIDES` в `content.py`, поменяйте `slug` (латиницей — это имя страницы), заголовок и разделы. Плитка на главной и пункт в меню появятся сами. Размер плитки: `big`, `wide` или `normal`.
 
 Разметка в текстах: `**жирный**`, `` `/команда` ``, `[ЛКМ]` / `[ПКМ]` / `[F]` / `[Shift]` — клавиши.
+
+## Страницы и данные (v8)
+
+| Страница | Откуда данные |
+|---|---|
+| `wiki.html` — поиск по всем гайдам | `guides.py` (индекс собирается при `build.py`) |
+| `news.html` + блок на главной | `data/news.json` — синхронизация из Discord (`scripts/sync-discord-news.py`, workflow «Новости из Discord», нужен секрет `DISCORD_BOT_TOKEN`) |
+| `tops.html` — топы с 3D-моделями | живые данные `GET /tops` плагина MLWebAPI; запасной снимок — `data/leaderboards.json` |
+| `ideas.html` — идеи и баги | `GET/POST /ideas`, `POST /ideas/vote` плагина MLWebAPI; статус ставит админ: `/mlweb idea <id> <new|review|progress|done|rejected> [ответ]` |
+| Личный кабинет | `POST /login`, `GET /profile`, `POST /change-password` (проверка через AuthMe на сервере) |
+
+API сайта: `https://middlelands-api.dynmap.xyz` (плагин MLWebAPI, порт 25842). В репозитории нет и не должно быть паролей, токенов и ключей — только публичная статистика.
