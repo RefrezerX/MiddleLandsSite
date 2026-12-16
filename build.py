@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "9"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "10"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -81,6 +81,10 @@ ICONS = {
     "telegram": '<path d="M21 4 3 11l6.5 2.2L18 7l-6.8 7.4.4 5.6 3.3-4.3 4.6 3.4z"/>',
     "discord": '<path d="M5 6.5C7 5.4 9 5 12 5s5 .4 7 1.5l1.5 9.5c-1.7 1.4-3.6 2.3-5.5 2.6l-1-2c-1.4.3-2.6.3-4 0l-1 2c-1.9-.3-3.8-1.2-5.5-2.6z"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/>',
     "youtube": '<rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="m10 9.2 5 2.8-5 2.8z"/>',
+    "twitch": '<path d="M5 3h15v10l-4 4h-4l-3 3v-3H5z"/><path d="M11 8v4M15 8v4"/>',
+    "vk": '<path d="M3 7c.3 5.5 3.3 10 8.8 10h.7v-3.2c2 .2 3.4 1.7 4 3.2H20c-.7-2.4-2.4-4.3-4.5-5 1.6-1 3.4-3 3.9-5h-3c-.6 2-2.3 4-3.9 4.2V7h-3v7.2C7.7 13.6 6.5 10.6 6.4 7z"/>',
+    "palette": '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+    "link": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     "tiktok": '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.6 2.6 2.4 4.2 5 4.5"/>',
     "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
     "check": '<path d="m4 12 5 5L20 6"/>',
@@ -267,6 +271,7 @@ def nav(prefix, active=""):
       <div class="cab-menu" data-cab-menu hidden role="menu">
         <div class="cab-menu-head"><img data-cab-menu-ava alt="" width="40" height="40"><span><b data-cab-menu-nick></b><small data-cab-menu-rank></small></span></div>
         <button type="button" role="menuitem" data-cab-go="profile">{icon("user")}Мой профиль</button>
+        <a role="menuitem" href="{prefix}player.html" data-cab-mypage>{icon("palette")}Моя страница</a>
         <button type="button" role="menuitem" data-cab-go="password">{icon("key")}Сменить пароль</button>
         <a role="menuitem" href="{prefix}tops.html">{icon("trophy")}Топы игроков</a>
         <a role="menuitem" href="{prefix}ideas.html">{icon("bulb")}Предложить идею</a>
@@ -325,6 +330,7 @@ def cabinet_dialog():
             <p class="cab-note" data-demo-note hidden>Демо-режим: ранг и время в игре появятся, когда кабинет подключат к серверу.</p>
             <div class="prof-act">
               <a class="btn btn-gold" href="#" data-shop-link>{icon("shop")}Улучшить путь</a>
+              <a class="btn btn-ghost" href="player.html" data-cab-mypage>{icon("palette")}Моя страница</a>
               <button class="btn btn-ghost" type="button" data-cab-logout>{icon("logout")}Выйти</button>
             </div>
           </div>
@@ -1049,7 +1055,7 @@ def page_tops():
     <span class="tp-ico">{icon(ico)}</span>
     <div><h2>{esc(title)}</h2><p>{esc(lead)}</p></div>
   </header>
-  <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small>{esc(motto)}</small></p>
+  <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small>{esc(motto)}</small><a class="tp-profile" data-tp-profile href="player.html?nick={esc(first)}">{icon("user")}Профиль</a></p>
   <ol class="tp-list" data-tp-list="{key}">{top_rows(key, rows)}</ol>
 </section>""")
     return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ привилегий, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops") + f"""
@@ -1067,6 +1073,99 @@ def page_tops():
   <p class="tp-note">Топы обновляются с сервера каждые 5 минут. Администрация в топах не участвует.</p>
 </main>
 """ + footer(p, ["js/tops.js"])
+
+
+ROOT_BASE = ("<script>(function(){var p=location.pathname.split('/');var root=p[1]==='MiddleLandsSite'?'/MiddleLandsSite/':'/';"
+             "document.write('<base href=\"'+root+'\">')})();</script>")
+
+
+# ------------------------------------------------------------------ страница игрока
+PL_BANNERS = [  # (ключ, подпись, картинка или None для узора)
+    ("spawn", "Спавн", "img/realm-spawn.jpg"), ("wild", "Дикие земли", "img/realm-wild.jpg"),
+    ("nether", "Незер", "img/realm-nether.jpg"), ("end", "Энд", "img/realm-end.jpg"), ("hero", "Замок", "img/hero.jpg"),
+    ("kingdoms", "Королевства", "img/guides/kingdoms.jpg"), ("classes", "Классы", "img/guides/classes.jpg"),
+    ("smithing", "Кузня", "img/guides/smithing.jpg"), ("mobs", "Чудовища", "img/guides/mobs.jpg"),
+    ("fishing", "Рыбалка", "img/guides/fishing.jpg"), ("farming", "Ферма", "img/guides/farming.jpg"),
+    ("brewing", "Алхимия", "img/guides/brewing.jpg"), ("survival", "Выживание", "img/guides/survival.jpg"),
+    ("events", "Ивенты", "img/guides/events.jpg"),
+    ("amber", "Янтарь", None), ("crimson", "Багрянец", None), ("emerald", "Изумруд", None),
+    ("night", "Ночь", None), ("frost", "Иней", None), ("violet", "Аметист", None),
+]
+PL_ACCENTS = [("amber", "Янтарь"), ("crimson", "Багрянец"), ("emerald", "Изумруд"), ("sky", "Небо"),
+              ("violet", "Аметист"), ("rose", "Роза"), ("frost", "Иней")]
+PL_POSES = [("hero", "Герой"), ("wave", "Привет"), ("cross", "Скрестил руки"), ("think", "Задумался"),
+            ("point", "Вперёд!"), ("sit", "Сидит"), ("dance", "Танец"), ("idle", "Стойка")]
+PL_SOCIALS = [("tg", "Telegram", "telegram", "ник без @"), ("discord", "Discord", "discord", "ник в Discord"),
+              ("youtube", "YouTube", "youtube", "канал без @"), ("twitch", "Twitch", "twitch", "канал"),
+              ("tiktok", "TikTok", "tiktok", "ник без @"), ("vk", "ВКонтакте", "vk", "короткий адрес")]
+
+
+def page_player():
+    p = ""
+    banners = "".join(
+        f'<button type="button" class="pe-banner pl-bn-{k}" data-pe-banner="{k}" aria-pressed="false" title="{esc(t)}"'
+        + (f' style="background-image:url({img})"' if img else "") + f'><span>{esc(t)}</span></button>'
+        for k, t, img in PL_BANNERS)
+    accents = "".join(f'<button type="button" class="pe-acc pl-acc-{k}" data-pe-accent="{k}" aria-pressed="false" title="{esc(t)}"><span class="sr">{esc(t)}</span></button>'
+                      for k, t in PL_ACCENTS)
+    poses = "".join(f'<button type="button" class="chip-btn" data-pe-pose="{k}" aria-pressed="false">{esc(t)}</button>' for k, t in PL_POSES)
+    socials = "".join(f'<label class="field pe-soc">{icon(ico)}<span class="sr">{esc(t)}</span>'
+                      f'<input name="{k}" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="{esc(t)} — {esc(ph)}"></label>'
+                      for k, t, ico, ph in PL_SOCIALS)
+    cfg = {"banners": {k: img for k, _, img in PL_BANNERS},
+           "icons": {k: icon(ico) for k, _, ico, _ in PL_SOCIALS} | {n: icon(n) for n in ("crown", "clock", "trophy", "coins", "star", "flame", "shield", "server", "copy", "check")}}
+    page = head("Профиль игрока — MiddleLands", "Страница игрока MiddleLands: скин в 3D, привилегия, время в игре и место в топах.", p, "page-player") + f"""
+{nav(p)}
+<main id="main" class="pl wrap" data-pl>
+  <article class="pl-card" data-pl-card>
+    <div class="pl-banner pl-bn-spawn" data-pl-banner>
+      <div class="pl-skin" data-pl-skin><img data-skin-fallback alt="" width="150" height="340"></div>
+      <div class="pl-chips">
+        <span class="pl-chip pl-chip-nick"><img data-pl-head alt="" width="22" height="22"><b data-pl-nick>Загрузка…</b></span>
+        <span class="pl-chip" data-pl-online hidden></span>
+      </div>
+      <div class="pl-tools">
+        <button class="pl-tool" type="button" data-pl-share aria-label="Скопировать ссылку на профиль">{icon("link")}</button>
+        <button class="pl-tool pl-tool-edit" type="button" data-pl-edit hidden>{icon("palette")}<span>Оформить</span></button>
+      </div>
+    </div>
+    <div class="pl-body">
+      <div class="pl-badges" data-pl-badges></div>
+      <ul class="pl-socials" data-pl-socials></ul>
+      <p class="pl-bio" data-pl-bio hidden></p>
+      <dl class="pl-stats" data-pl-stats></dl>
+      <p class="pl-msg" data-pl-msg hidden></p>
+    </div>
+  </article>
+
+  <section class="pe" data-pe hidden aria-labelledby="pe-h">
+    <header class="pe-head">
+      <h2 id="pe-h">{icon("palette")}Оформление профиля</h2>
+      <p>Всё меняется сразу на карточке выше — посмотри и сохрани.</p>
+    </header>
+    <div class="pe-grid">
+      <fieldset class="pe-block pe-wide"><legend>Баннер</legend><div class="pe-banners">{banners}</div></fieldset>
+      <fieldset class="pe-block"><legend>Поза модели</legend><div class="pe-poses">{poses}</div></fieldset>
+      <fieldset class="pe-block"><legend>Цвет акцента</legend><div class="pe-accents">{accents}</div></fieldset>
+      <fieldset class="pe-block">
+        <legend>О себе</legend>
+        <label class="field"><span class="sr">О себе</span><textarea name="bio" rows="3" maxlength="160" placeholder="Пара слов о себе: чем занят на сервере, в каком королевстве, что ищешь"></textarea></label>
+        <p class="pe-count"><span data-pe-count>0</span>/160 · ссылки вырезаются</p>
+        <label class="pe-switch"><input type="checkbox" name="showBalance"><span></span>Показывать баланс всем</label>
+      </fieldset>
+      <fieldset class="pe-block"><legend>Соцсети</legend><div class="pe-socials">{socials}</div></fieldset>
+    </div>
+    <p class="cab-err" data-pe-err role="alert"></p>
+    <div class="pe-act">
+      <button class="btn btn-gold" type="button" data-pe-save>{icon("check")}<span>Сохранить</span></button>
+      <button class="btn btn-ghost" type="button" data-pe-cancel>Отменить</button>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="pl-cfg">{json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")}</script>
+""" + footer(p, ["js/player.js"])
+    # /u/Ник отдаёт этот же файл — относительные пути считаем от корня сайта
+    return page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + ROOT_BASE, 1)
 
 
 # ------------------------------------------------------------------ идеи и баги
@@ -1128,9 +1227,7 @@ def page_404():
 </main>
 """ + footer("")
     # GitHub Pages отдаёт 404.html на любой глубине — относительные пути считаем от корня сайта
-    base = ("<script>(function(){var p=location.pathname.split('/');var root=p[1]==='MiddleLandsSite'?'/MiddleLandsSite/':'/';"
-            "document.write('<base href=\"'+root+'\">')})();</script>")
-    return page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + base, 1)
+    return page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + ROOT_BASE, 1)
 
 
 # ------------------------------------------------------------------ сравнение привилегий
@@ -1219,9 +1316,11 @@ def build():
     (OUT / "shop.html").write_text(page_shop(), encoding="utf-8")
     if (ROOT / "data").exists():
         shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
-    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("404", page_404)):
+    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("404", page_404)):
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)
+    (OUT / "_redirects").write_text("/u/:nick /player 200\n", encoding="utf-8")
     print(f"Готово: {OUT} — {len(C.GUIDES) + 8} страниц")
     if MISSING:
         print(f"Пока без картинок ({len(MISSING)}), вместо них заглушки. Положите файлы в эти пути и пересоберите:")

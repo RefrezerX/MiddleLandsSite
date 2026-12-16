@@ -34,6 +34,8 @@
   function select(board, nick, user) {
     var leader = board.querySelector('[data-tp-leader]');
     if (leader) leader.textContent = nick;
+    var prof = board.querySelector('[data-tp-profile]');
+    if (prof) prof.setAttribute('href', 'player.html?nick=' + encodeURIComponent(nick));
     board.querySelectorAll('.tp-row').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-nick') === nick)); });
     var m = models[board.getAttribute('data-board')];
     var stage = board.querySelector('[data-tp-stage]');

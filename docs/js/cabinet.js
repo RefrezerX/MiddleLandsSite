@@ -106,6 +106,11 @@
     });
     document.querySelectorAll('[data-cab-label]').forEach(function (l) { l.textContent = s ? s.nick : 'Личный кабинет'; });
     document.documentElement.classList.toggle('is-authed', !!s);
+    document.querySelectorAll('[data-cab-mypage]').forEach(function (l) {
+      var base = l.getAttribute('href').split('?')[0];
+      l.setAttribute('href', s && !s.demo ? base + '?nick=' + encodeURIComponent(s.nick) : base);
+      l.hidden = !s || s.demo;
+    });
     menus.forEach(function (m) {
       if (!s) { m.hidden = true; return; }
       var p = s.profile || {};
