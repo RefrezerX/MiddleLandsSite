@@ -14,7 +14,7 @@ SITE = {
     "version": "1.21.11",
     "season": "Сезон II",
     # Адрес сайта на GitHub Pages, например https://<ник>.github.io/middlelands — нужен для превью ссылок
-    "url": "https://refrezerx.github.io/MiddleLandsSite/",
+    "url": "https://middlelands.fun/",
 }
 
 LINKS = [
