@@ -45,3 +45,9 @@
 | Личный кабинет | `POST /login`, `GET /profile`, `POST /change-password` (проверка через AuthMe на сервере) |
 
 API сайта: `https://middlelands-api.dynmap.xyz` (плагин MLWebAPI, порт 25842). В репозитории нет и не должно быть паролей, токенов и ключей — только публичная статистика.
+
+## Домен и адреса (с 16.12.2026)
+
+- Сайт: https://middlelands.fun — Cloudflare Pages (проект `middlelands`, ветка `main`, папка `docs`), автодеплой при пуше. www → корень (301).
+- Вход в игру: `play.middlelands.fun` (Anycast-прокси хостинга, CNAME → `anycast.joinserver.xyz`). Запасные: `middlelands.gomc.fun`, для РФ — `middlelandsru.gomc.fun`.
+- DNS — Cloudflare (Free). TXT `_hm-verify.*` подтверждают домен в панели хостинга — не удалять.

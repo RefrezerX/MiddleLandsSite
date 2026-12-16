@@ -106,7 +106,7 @@
   });
 
   /* ---------------------------------------------------------- живой онлайн сервера */
-  var STATUS_URL = 'https://api.mcsrvstat.us/3/middlelands.gomc.fun';
+  var STATUS_URL = 'https://api.mcsrvstat.us/3/play.middlelands.fun';
   var STATUS_KEY = 'ml-status';
   var VERSION = '1.21.11';
   var statusEls = $$('[data-status]');

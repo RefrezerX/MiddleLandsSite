@@ -9,7 +9,7 @@ SITE = {
     "name": "MiddleLands",
     "title": "MiddleLands — тёмное средневековое RPG-выживание в Minecraft",
     "description": "Сервер Minecraft 1.21.11: живой мир с сезонами и болезнями, ремёсла, классы и сеты, уникальные мобы, королевства и события.",
-    "ip": "middlelands.gomc.fun",
+    "ip": "play.middlelands.fun",
     "ip_ru": "middlelandsru.gomc.fun",
     "version": "1.21.11",
     "season": "Сезон II",
