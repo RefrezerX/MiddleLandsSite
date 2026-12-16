@@ -955,7 +955,7 @@ def page_wiki():
               "secs": [[t, _plain(b)[:700]] for t, b in g["sections"]] + ([["Советы", _plain(" ".join(g["tips"]))[:500]]] if g["tips"] else [])
               + ([["Команды", " ".join(c + " " + d for c, d in g["cmds"])[:500]]] if g["cmds"] else [])}
              for g in C.GUIDES]
-    icons_json = {k: ICONS[k] for k in set(GUIDE_ICON.values()) | {"book", "arrow"}}
+    icons_json = {k: ICONS[k] for k in sorted(set(GUIDE_ICON.values()) | {"book", "arrow"})}
     chips = '<button type="button" class="chip-btn" aria-pressed="true" data-wiki-group="*">' + icon("grid") + f'Все<small>{len(C.GUIDES)}</small></button>' + "".join(
         f'<button type="button" class="chip-btn" aria-pressed="false" data-wiki-group="{esc(gr)}">{icon(GROUP_ICON.get(gr, "book"))}{esc(gr)}'
         f'<small>{sum(1 for g in C.GUIDES if g["group"] == gr)}</small></button>' for gr in C.GROUPS_ORDER)
