@@ -218,9 +218,27 @@ def status_widget():
 </div>"""
 
 
-def head(title, desc, prefix, body_cls):
+SITEMAP = []  # адреса для sitemap.xml — заполняет head()
+
+
+def head(title, desc, prefix, body_cls, path=None, robots=None):
     url = C.SITE.get("url") or ""
-    og = (f'<meta property="og:image" content="{esc(url.rstrip("/"))}/img/hero.jpg">' if url else "")
+    root = url.rstrip("/")
+    og = (f'<meta property="og:image" content="{esc(root)}/img/hero.jpg">' if url else "")
+    if url and path is not None:
+        # Канонический адрес — всегда домен (а не middlelands.pages.dev) и без .html, как отдаёт Cloudflare Pages
+        og += f'\n<link rel="canonical" href="{esc(root)}/{esc(path)}">\n<meta property="og:url" content="{esc(root)}/{esc(path)}">'
+        SITEMAP.append(path)
+    og += f'\n<meta property="og:site_name" content="{esc(C.SITE["name"])}">\n<meta property="og:locale" content="ru_RU">\n<meta name="twitter:card" content="summary_large_image">'
+    if robots:
+        og += f'\n<meta name="robots" content="{robots}">'
+    if body_cls == "page-home" and url:
+        same = [u for _, _, u, _ in C.LINKS if u.startswith("http")]
+        ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": C.SITE["name"],
+               "alternateName": ["Middle Lands", "MiddleLands сервер", "МидлЛендс"], "url": url, "inLanguage": "ru"},
+              {"@context": "https://schema.org", "@type": "Organization", "name": C.SITE["name"], "url": url,
+               "logo": f"{root}/img/logo.png", "sameAs": same, "description": desc}]
+        og += "\n" + "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld)
     return f"""<!doctype html>
 <html lang="ru">
 <head>
@@ -500,7 +518,7 @@ def page_index():
     steps = "".join(f'<li class="step glow" style="--i:{n}"><span class="step-n">{n + 1}</span><h3>{esc(t)}</h3>{rich(d)}</li>'
                     for n, (t, d) in enumerate(C.STEPS))
 
-    return head(S["title"], S["description"], p, "page-home") + f"""
+    return head(S["title"], S["description"], p, "page-home", path="") + f"""
 {nav(p)}
 <main id="main">
   <section class="hero" id="top">
@@ -634,7 +652,7 @@ def page_guide(g, i):
         f'<a class="pager-prev glow" href="{prev_g["slug"]}.html"><span>{icon("back")}Назад</span>{esc(prev_g["title"])}</a>' if prev_g else "<span></span>") + (
         f'<a class="pager-next glow" href="{next_g["slug"]}.html"><span>Дальше{icon("arrow")}</span>{esc(next_g["title"])}</a>' if next_g else "") + "</nav>"
     gi = GUIDE_ICON.get(g["slug"], "book")
-    return head(f'{g["title"]} — гайд MiddleLands', g["lead"], p, "page-guide") + f"""
+    return head(f'{g["title"]} — гайд MiddleLands', g["lead"], p, "page-guide", path=f'guides/{g["slug"]}') + f"""
 <div class="progress" aria-hidden="true"></div>
 {nav(p, "wiki")}
 <header class="g-hero">
@@ -673,7 +691,7 @@ def page_guides_index():
             f'<span class="gi-lead">{esc(g["lead"])}</span></span></a></li>'
             for g in C.GUIDES if g["group"] == grp)
         groups.append(f'<section class="gi-group reveal"><h2>{icon(GROUP_ICON.get(grp, "book"))}{esc(grp)}</h2><ul>{items}</ul></section>')
-    return head("Гайды по механикам — MiddleLands", "Все уникальные механики сервера MiddleLands: от первых шагов до королевств.", p, "page-guide page-guides") + f"""
+    return head("Гайды по механикам — MiddleLands", "Все уникальные механики сервера MiddleLands: от первых шагов до королевств.", p, "page-guide page-guides", path="guides/") + f"""
 <div class="progress" aria-hidden="true"></div>
 {nav(p, "wiki")}
 <header class="g-hero g-hero-index">
@@ -788,7 +806,7 @@ def page_shop():
   </div>
 </article>"""
     toc = [("privileges", "Привилегии"), ("compare", "Сравнение"), ("pass", "Боевой пропуск"), ("cases", "Кейсы"), ("how", "Как оплатить в гривнах"), ("faq", "Вопросы")]
-    return head("Официальный магазин — MiddleLands", "Привилегии, боевой пропуск и кейсы сервера MiddleLands. Оплата в рублях, белорусских рублях и гривнах.", p, "page-shop") + f"""
+    return head("Официальный магазин — MiddleLands", "Привилегии, боевой пропуск и кейсы сервера MiddleLands. Оплата в рублях, белорусских рублях и гривнах.", p, "page-shop", path="shop") + f"""
 {nav(p, "shop")}
 <main id="main" class="shop wrap">
   <header class="shop-head">
@@ -971,7 +989,7 @@ def page_wiki():
         f'<span class="wk-text"><span class="wk-group">{esc(g["group"])} · {len(g["sections"])} разделов</span>'
         f'<span class="wk-title">{esc(g["title"])}</span><span class="wk-lead">{esc(g["lead"])}</span></span>'
         f'{icon("arrow", "ico wk-arr")}</a></li>' for g in C.GUIDES)
-    return head("Вики MiddleLands — все механики сервера", "Поиск по всем гайдам MiddleLands: ремёсла, классы, мобы, королевства, команды.", p, "page-wiki") + f"""
+    return head("Вики MiddleLands — все механики сервера", "Поиск по всем гайдам MiddleLands: ремёсла, классы, мобы, королевства, команды.", p, "page-wiki", path="wiki") + f"""
 {nav(p, "wiki")}
 <header class="pg-hero">
   <div class="pg-hero-bg" data-parallax>{photo("img/hero.jpg", "", "g-hero-photo", p, "book")}</div>
@@ -1009,7 +1027,7 @@ def page_news():
         f'<button type="button" class="chip-btn" aria-pressed="false" data-news-tag="{esc(t)}">{icon(NEWS_TAG_ICON.get(t, "news"))}{esc(t)}'
         f'<small>{sum(1 for x in posts if x.get("tag") == t)}</small></button>' for t in tags)
     cards = "".join(news_card(x, p) for x in posts)
-    return head("Новости MiddleLands", "Обновления, события и анонсы сервера MiddleLands из нашего Discord.", p, "page-news") + f"""
+    return head("Новости MiddleLands", "Обновления, события и анонсы сервера MiddleLands из нашего Discord.", p, "page-news", path="news") + f"""
 {nav(p, "news")}
 <header class="pg-hero pg-hero-sm">
   <div class="pg-hero-in wrap">
@@ -1058,7 +1076,7 @@ def page_tops():
   <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small>{esc(motto)}</small><a class="tp-profile" data-tp-profile href="player.html?nick={esc(first)}">{icon("user")}Профиль</a></p>
   <ol class="tp-list" data-tp-list="{key}">{top_rows(key, rows)}</ol>
 </section>""")
-    return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ привилегий, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops") + f"""
+    return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ привилегий, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops", path="tops") + f"""
 {nav(p, "tops")}
 <header class="pg-hero pg-hero-sm">
   <div class="pg-hero-in wrap">
@@ -1174,7 +1192,7 @@ def page_ideas():
     filters = [("top", "В топе", "up"), ("new", "Новые", "clock"), ("idea", "Идеи", "bulb"), ("bug", "Баги", "bug"), ("done", "Реализовано", "check")]
     tabs = "".join(f'<button type="button" class="chip-btn" aria-pressed="{"true" if k == "top" else "false"}" data-idea-filter="{k}">{icon(i)}{t}</button>'
                    for k, t, i in filters)
-    return head("Идеи и баги — MiddleLands", "Предложи идею для сервера MiddleLands или сообщи о баге. Голосуй за лучшие предложения.", p, "page-ideas") + f"""
+    return head("Идеи и баги — MiddleLands", "Предложи идею для сервера MiddleLands или сообщи о баге. Голосуй за лучшие предложения.", p, "page-ideas", path="ideas") + f"""
 {nav(p, "ideas")}
 <header class="pg-hero pg-hero-sm">
   <div class="pg-hero-in wrap">
@@ -1210,7 +1228,7 @@ def page_ideas():
 
 # ------------------------------------------------------------------ 404
 def page_404():
-    page = head("Портал никуда не ведёт — MiddleLands", "Такой страницы нет.", "", "page-404") + f"""
+    page = head("Портал никуда не ведёт — MiddleLands", "Такой страницы нет.", "", "page-404", robots="noindex") + f"""
 {nav("")}
 <main id="main" class="nf">
   <div class="nf-stars" aria-hidden="true"></div>
@@ -1320,6 +1338,12 @@ def build():
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)
+    root = (C.SITE.get("url") or "").rstrip("/")
+    if root:
+        # без lastmod: сборка должна быть детерминированной (бот новостей коммитит только реальные изменения)
+        urls = "".join(f"<url><loc>{root}/{u}</loc>{'<priority>1.0</priority>' if u == '' else ''}</url>\n" for u in dict.fromkeys(SITEMAP))
+        (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n", encoding="utf-8")
+        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /player\nDisallow: /u/\n\nSitemap: {root}/sitemap.xml\n", encoding="utf-8")
     (OUT / "_redirects").write_text("/u/:nick /player 200\n", encoding="utf-8")
     print(f"Готово: {OUT} — {len(C.GUIDES) + 8} страниц")
     if MISSING:

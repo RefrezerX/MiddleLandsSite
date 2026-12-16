@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /player
+Disallow: /u/
+
+Sitemap: https://middlelands.fun/sitemap.xml
