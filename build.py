@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "10"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "11"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -268,6 +268,7 @@ function mlImgFail(i){{if(i.dataset.fb){{i.src=i.dataset.fb;i.removeAttribute('d
 
 NAV_ITEMS = [("home", "Главная", "index.html", "home"), ("wiki", "Вики", "wiki.html", "book"),
              ("news", "Новости", "news.html", "news"), ("tops", "Топы игроков", "tops.html", "trophy"),
+             ("kingdoms", "Королевства", "kingdoms.html", "castle"),
              ("ideas", "Идеи и баги", "ideas.html", "bulb"), ("shop", "Магазин", "shop.html", "shop")]
 
 
@@ -391,6 +392,7 @@ def footer(prefix, scripts=()):
       <li><a href="{prefix}wiki.html">{icon("book")}Вики и гайды</a></li>
       <li><a href="{prefix}news.html">{icon("news")}Новости</a></li>
       <li><a href="{prefix}tops.html">{icon("trophy")}Топы игроков</a></li>
+      <li><a href="{prefix}kingdoms.html">{icon("castle")}Королевства</a></li>
       <li><a href="{prefix}ideas.html">{icon("bulb")}Идеи и баги</a></li>
       <li><a href="{prefix}index.html#events">{icon("flag")}События</a></li>
     </ul></nav>
@@ -1131,7 +1133,7 @@ def page_player():
                       f'<input name="{k}" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="{esc(t)} — {esc(ph)}"></label>'
                       for k, t, ico, ph in PL_SOCIALS)
     cfg = {"banners": {k: img for k, _, img in PL_BANNERS},
-           "icons": {k: icon(ico) for k, _, ico, _ in PL_SOCIALS} | {n: icon(n) for n in ("crown", "clock", "trophy", "coins", "star", "flame", "shield", "server", "copy", "check")}}
+           "icons": {k: icon(ico) for k, _, ico, _ in PL_SOCIALS} | {n: icon(n) for n in ("crown", "clock", "trophy", "coins", "star", "flame", "shield", "server", "copy", "check", "flag")}}
     page = head("Профиль игрока — MiddleLands", "Страница игрока MiddleLands: скин в 3D, привилегия, время в игре и место в топах.", p, "page-player") + f"""
 {nav(p)}
 <main id="main" class="pl wrap" data-pl>
@@ -1184,6 +1186,52 @@ def page_player():
 """ + footer(p, ["js/player.js"])
     # /u/Ник отдаёт этот же файл — относительные пути считаем от корня сайта
     return page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + ROOT_BASE, 1)
+
+
+# ------------------------------------------------------------------ королевства
+def page_kingdoms():
+    p = ""
+    icons = {n: icon(n) for n in ("users", "flame", "gem", "star", "mountain", "clock", "crown", "user", "coins", "trophy", "shield", "flag", "close", "arrow")
+             if n in ICONS}
+    return head("Королевства — MiddleLands", "Топ-5 королевств MiddleLands по мощи и по числу участников. Лидеры королевств, их вклад и статистика.",
+                p, "page-kingdoms", path="kingdoms") + f"""
+{nav(p, "kingdoms")}
+<header class="pg-hero pg-hero-sm">
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Королевства</p>
+    <h1 class="pg-title">{icon("castle", "ico pg-title-ico")}Королевства</h1>
+    <p class="pg-lead">Самые сильные и самые многолюдные королевства сервера. Нажми на лидера, чтобы открыть его профиль.</p>
+    <p class="tp-updated" data-kg-updated>Загружаем данные с сервера…</p>
+  </div>
+</header>
+<main id="main" class="kg wrap">
+  <div class="kg-tabs" role="tablist" aria-label="Рейтинг королевств">
+    <button type="button" role="tab" class="chip-btn" id="kg-t-might" aria-controls="kg-list" aria-selected="true" data-kg-tab="might">{icon("flame")}По мощи</button>
+    <button type="button" role="tab" class="chip-btn" id="kg-t-members" aria-controls="kg-list" aria-selected="false" tabindex="-1" data-kg-tab="members">{icon("user")}По участникам</button>
+  </div>
+  <p class="kg-hint" data-kg-hint>Мощь считается как в <code class="cmd">/k top</code>: очки ресурсов + число участников. Королевства-пацифисты в рейтинг мощи не входят.</p>
+  <ol class="kg-list" id="kg-list" role="tabpanel" aria-live="polite" data-kg-list>
+    {"".join(f'<li class="kg-card is-skeleton" style="--i:{i}"><span class="kg-place">{i + 1}</span><div class="kg-main"><span class="kg-sk"></span><span class="kg-sk kg-sk-s"></span></div></li>' for i in range(5))}
+  </ol>
+  <p class="tp-note">Данные обновляются с сервера каждые 5 минут. Координаты и территории королевств на сайт не передаются.</p>
+</main>
+
+<dialog class="kl" data-kl aria-labelledby="kl-nick">
+  <div class="kl-in">
+    <button class="kl-x" type="button" data-kl-close aria-label="Закрыть">{icon("close")}</button>
+    <div class="kl-skin" data-kl-skin><img data-skin-fallback alt="" width="150" height="340"></div>
+    <div class="kl-info">
+      <p class="kl-crown" data-kl-role>{icon("crown")}<span></span></p>
+      <h2 class="kl-nick" id="kl-nick"><img data-kl-head alt="" width="34" height="34"><span data-kl-name></span></h2>
+      <div class="pl-badges" data-kl-badges></div>
+      <dl class="pl-stats kl-stats" data-kl-stats></dl>
+      <p class="pl-msg" data-kl-msg hidden></p>
+      <a class="btn btn-gold" href="player.html" data-kl-full>{icon("user")}Полный профиль</a>
+    </div>
+  </div>
+</dialog>
+<script type="application/json" id="kg-icons">{json.dumps(icons, ensure_ascii=False).replace("</", "<\\/")}</script>
+""" + footer(p, ["js/kingdoms.js"])
 
 
 # ------------------------------------------------------------------ идеи и баги
@@ -1296,6 +1344,7 @@ def home_hub():
         ("wiki.html", "book", "Вики", f"{len(C.GUIDES)} гайдов с поиском", ""),
         ("news.html", "news", "Новости", last, ""),
         ("tops.html", "trophy", "Топы игроков", f"Лидер онлайна — {lead_pt}" if lead_pt else "Лидеры сервера в 3D", ""),
+        ("kingdoms.html", "castle", "Королевства", "Топ-5 по мощи и по людям", ""),
         ("ideas.html", "bulb", "Идеи и баги", "Предложи и проголосуй", ""),
         ("shop.html", "shop", "Магазин", "Привилегии, пропуск, кейсы", ""),
         ("#cabinet", "user", "Личный кабинет", "Профиль, скин и пароль", "data-cab-open"),
@@ -1334,7 +1383,7 @@ def build():
     (OUT / "shop.html").write_text(page_shop(), encoding="utf-8")
     if (ROOT / "data").exists():
         shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
-    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("404", page_404)):
+    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("kingdoms", page_kingdoms), ("404", page_404)):
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)

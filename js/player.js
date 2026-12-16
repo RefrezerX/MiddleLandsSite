@@ -135,6 +135,14 @@
   }
   function renderBadges(p) {
     var out = [];
+    var k = p.kingdom;
+    if (k && k.name) {
+      var kc = /^#[0-9a-f]{6}$/i.test(k.color || '') ? k.color : '';
+      var kn = (k.tag ? '<i>' + esc(k.tag) + '</i> ' : '') + esc(k.name);
+      out.push('<a class="pl-badge pl-kingdom' + (k.leader ? ' is-leader' : '') + '" href="kingdoms.html"' + (kc ? ' style="--kc:' + kc + '"' : '') +
+        ' title="' + (k.rank ? 'Ранг: ' + esc(k.rank) : 'Королевство') + '">' + ICON[k.leader ? 'crown' : 'flag'] +
+        '<span>' + (k.leader ? 'Лидер королевства ' : 'Королевство ') + kn + '</span></a>');
+    }
     if (p.rank) out.push(badge('crown', (p.rank.tier ? '<i>' + esc(p.rank.tier) + '</i> ' : '') + esc(p.rank.name), 'is-rank', 'Привилегия'));
     if (p.role) out.push(badge('shield', esc(p.role), 'is-role', 'Роль на сервере'));
     if (p.placePlaytime && p.placePlaytime <= 10) out.push(badge('trophy', '#' + p.placePlaytime + ' по онлайну', p.placePlaytime <= 3 ? 'is-top' : ''));
@@ -156,6 +164,7 @@
     var since = p.firstPlayed || p.registered;
     if (since) rows.push(['server', 'На сервере с', date(since)]);
     if (p.lastLogin) rows.push(['star', 'Последний вход', date(p.lastLogin)]);
+    if (p.kingdom && p.kingdom.joinedAt) rows.push(['flag', 'В королевстве с', date(p.kingdom.joinedAt)]);
     var bal = p.balance;
     if (bal == null && own() && c.showBalance) { var s = Auth.session(); bal = s && s.profile ? s.profile.balance : null; }
     if (bal != null && c.showBalance) rows.push(['coins', 'Баланс', bal.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ⛃' + (p.placeBalance ? ' <small>#' + p.placeBalance + '</small>' : '')]);
