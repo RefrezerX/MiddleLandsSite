@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "15"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "16"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -612,7 +612,8 @@ def page_index():
     <div class="reveal">{socials(p)}</div>
   </section>
 </main>
-""" + footer(p)
+{news_cfg(p)}
+""" + footer(p, ["js/news-live.js"])
 
 
 # ------------------------------------------------------------------ гайды
@@ -919,6 +920,14 @@ def news_body(text):
 
 
 NEWS_CHANNELS = [("news", "Новости", "news"), ("events", "Ивенты", "star")]  # каналы Discord: ключ, подпись, иконка
+def news_cfg(prefix=""):
+    """Настройки для js/news-live.js: иконки, подписи каналов (живые новости с сервера)."""
+    names = {"news", "play", "discord", *NEWS_TAG_ICON.values()}
+    cfg = {"prefix": prefix, "channels": [[k, l] for k, l, _ in NEWS_CHANNELS], "tags": NEWS_TAG_ICON,
+           "icons": {n: icon(n) for n in sorted(names) if n in ICONS}}
+    return "<script>window.MLNewsCfg=" + json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
 NEWS_TAG_ICON = {"Обновление": "anvil", "Событие": "star", "Анонс": "play", "Сервер": "server", "Команда": "user", "Мир": "globe"}
 
 
@@ -1070,9 +1079,10 @@ if(b.hasAttribute('data-news-ch')){{st.ch=b.getAttribute('data-news-ch');pick('[
 history.replaceState(null,'',st.ch==='events'?'#events':location.pathname+location.search)}}
 else{{st.tag=b.getAttribute('data-news-tag');pick('[data-news-tag]','aria-pressed',st.tag)}}apply()}});
 if(location.hash==='#events'){{st.ch='events';pick('[data-news-ch]','aria-selected','events');apply()}}
-window.MLNewsFilter=apply;}})();
+window.MLNewsFilter=function(t){{if(t)st.tag=t;apply()}};}})();
 </script>
-""" + footer(p)
+{news_cfg(p)}
+""" + footer(p, ["js/news-live.js"])
 
 
 # ------------------------------------------------------------------ топы
@@ -1503,7 +1513,7 @@ def home_news():
       <div><p class="eyebrow">Из Discord</p><h2 class="h2">Новости</h2></div>
       <p>Обновления, события и анонсы сервера. <a class="link-more" href="news.html">Все новости {icon("arrow")}</a></p>
     </header>
-    <div class="nw-row reveal">{"".join(news_card(x, "", full=False) for x in posts)}</div>
+    <div class="nw-row reveal" data-news-home>{"".join(news_card(x, "", full=False) for x in posts)}</div>
   </section>"""
 
 
