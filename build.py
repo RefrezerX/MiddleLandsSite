@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "11"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "12"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -84,6 +84,10 @@ ICONS = {
     "twitch": '<path d="M5 3h15v10l-4 4h-4l-3 3v-3H5z"/><path d="M11 8v4M15 8v4"/>',
     "vk": '<path d="M3 7c.3 5.5 3.3 10 8.8 10h.7v-3.2c2 .2 3.4 1.7 4 3.2H20c-.7-2.4-2.4-4.3-4.5-5 1.6-1 3.4-3 3.9-5h-3c-.6 2-2.3 4-3.9 4.2V7h-3v7.2C7.7 13.6 6.5 10.6 6.4 7z"/>',
     "palette": '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+    "chat": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    "send": '<path d="m4 12 16-8-6 17-3-7z"/><path d="m11 14 9-10"/>',
+    "lock": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
     "link": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     "tiktok": '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.6 2.6 2.4 4.2 5 4.5"/>',
     "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
@@ -291,6 +295,8 @@ def nav(prefix, active=""):
         <div class="cab-menu-head"><img data-cab-menu-ava alt="" width="40" height="40"><span><b data-cab-menu-nick></b><small data-cab-menu-rank></small></span></div>
         <button type="button" role="menuitem" data-cab-go="profile">{icon("user")}Мой профиль</button>
         <a role="menuitem" href="{prefix}player.html" data-cab-mypage>{icon("palette")}Моя страница</a>
+        <a role="menuitem" href="{prefix}support.html" data-cab-support>{icon("chat")}Поддержка<span class="cab-badge" data-sup-unread hidden></span></a>
+        <a role="menuitem" href="{prefix}staff.html" data-cab-staff hidden>{icon("shield")}Панель поддержки</a>
         <button type="button" role="menuitem" data-cab-go="password">{icon("key")}Сменить пароль</button>
         <a role="menuitem" href="{prefix}tops.html">{icon("trophy")}Топы игроков</a>
         <a role="menuitem" href="{prefix}ideas.html">{icon("bulb")}Предложить идею</a>
@@ -350,6 +356,7 @@ def cabinet_dialog():
             <div class="prof-act">
               <a class="btn btn-gold" href="#" data-shop-link>{icon("shop")}Улучшить путь</a>
               <a class="btn btn-ghost" href="player.html" data-cab-mypage>{icon("palette")}Моя страница</a>
+              <a class="btn btn-ghost" href="support.html">{icon("chat")}Поддержка</a>
               <button class="btn btn-ghost" type="button" data-cab-logout>{icon("logout")}Выйти</button>
             </div>
           </div>
@@ -394,6 +401,7 @@ def footer(prefix, scripts=()):
       <li><a href="{prefix}tops.html">{icon("trophy")}Топы игроков</a></li>
       <li><a href="{prefix}kingdoms.html">{icon("castle")}Королевства</a></li>
       <li><a href="{prefix}ideas.html">{icon("bulb")}Идеи и баги</a></li>
+      <li><a href="{prefix}support.html">{icon("chat")}Поддержка</a></li>
       <li><a href="{prefix}index.html#events">{icon("flag")}События</a></li>
     </ul></nav>
   </div>
@@ -1234,6 +1242,119 @@ def page_kingdoms():
 """ + footer(p, ["js/kingdoms.js"])
 
 
+# ------------------------------------------------------------------ поддержка
+SUPPORT_SCRIPTS = ["js/support-service.js", "js/support-ui.js"]
+
+
+def page_support():
+    p = ""
+    return head("Поддержка — MiddleLands", "Обращения в поддержку сервера MiddleLands.", p, "page-support", robots="noindex") + f"""
+{nav(p)}
+<header class="pg-hero pg-hero-sm">
+  <div class="pg-hero-in wrap">
+    <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Поддержка</p>
+    <h1 class="pg-title">{icon("chat", "ico pg-title-ico")}Поддержка</h1>
+    <p class="pg-lead">Задай вопрос, сообщи о баге или пожалуйся на нарушителя — хелперы ответят здесь же. В игре то же самое делает <code class="cmd">/help</code>.</p>
+  </div>
+</header>
+<main id="main" class="sp wrap" data-sp>
+  <p class="sp-demo" data-sp-demo hidden>Демо-режим: сервер поддержки ещё не подключён, обращения хранятся только в этом браузере.</p>
+  <section class="sp-gate" data-sp-gate hidden>
+    {icon("lock")}<h2>Войди в личный кабинет</h2>
+    <p>Обращения привязаны к твоему игровому нику — так хелпер сразу видит, кто пишет, и может помочь в игре.</p>
+    <button class="btn btn-gold" type="button" data-cab-open>{icon("user")}Войти</button>
+  </section>
+  <div class="sp-layout" data-sp-app hidden>
+    <aside class="sp-side">
+      <button class="btn btn-gold btn-block" type="button" data-sp-new>{icon("plus")}Новое обращение</button>
+      <p class="sp-side-h">Мои обращения</p>
+      <ul class="sp-list" data-sp-list><li class="sp-empty">Загружаем…</li></ul>
+    </aside>
+    <section class="sp-pane" data-sp-pane aria-live="polite">
+      <form class="sp-form" data-sp-form hidden novalidate>
+        <h2>Новое обращение</h2>
+        <fieldset class="sp-cats" data-sp-cats><legend>Тема</legend></fieldset>
+        <label class="field"><span>Коротко о проблеме</span><input name="title" type="text" maxlength="80" required placeholder="Например: не могу заправить огненный молот"></label>
+        <label class="field"><span>Подробности</span><textarea name="text" rows="6" maxlength="2000" required placeholder="Что делал, что ожидал, что получилось. Для жалобы — ник нарушителя, время и место словами."></textarea></label>
+        <div class="sp-tips" data-sp-tips hidden></div>
+        <p class="cab-err" data-sp-err role="alert"></p>
+        <div class="sp-form-act"><button class="btn btn-gold" type="submit">{icon("send")}<span>Отправить</span></button>
+        <button class="btn btn-ghost" type="button" data-sp-cancel>Отмена</button></div>
+        <p class="cab-note">Не пиши пароли и коды — стафф их никогда не спрашивает.</p>
+      </form>
+      <div class="sp-thread" data-sp-thread hidden></div>
+      <div class="sp-hello" data-sp-hello>
+        {icon("chat")}<p>Выбери обращение слева или создай новое.</p>
+      </div>
+    </section>
+  </div>
+</main>
+""" + footer(p, SUPPORT_SCRIPTS + ["js/support.js"])
+
+
+def page_staff():
+    p = ""
+    return head("Панель поддержки — MiddleLands", "Панель хелперов MiddleLands.", p, "page-staff", robots="noindex") + f"""
+{nav(p)}
+<main id="main" class="st wrap" data-st>
+  <header class="st-head">
+    <div><p class="eyebrow">Только для стаффа</p><h1>{icon("shield")}Панель поддержки</h1></div>
+    <div class="st-me" data-st-me></div>
+  </header>
+  <p class="sp-demo" data-sp-demo hidden>Демо-режим: сервер поддержки ещё не подключён — данные ненастоящие и хранятся только в этом браузере.</p>
+  <section class="sp-gate" data-st-gate hidden>
+    {icon("lock")}<h2 data-st-gate-h>Нет доступа</h2><p data-st-gate-p>Панель доступна хелперам, модераторам и администраторам. Роль проверяет сервер.</p>
+    <button class="btn btn-gold" type="button" data-cab-open data-st-login hidden>{icon("user")}Войти</button>
+  </section>
+  <div data-st-app hidden>
+    <div class="st-tabs" role="tablist" aria-label="Разделы панели">
+      <button type="button" role="tab" class="chip-btn" aria-selected="true" data-st-tab="queue" id="st-t-queue" aria-controls="st-queue">{icon("chat")}Обращения<span class="cab-badge" data-st-count hidden></span></button>
+      <button type="button" role="tab" class="chip-btn" aria-selected="false" tabindex="-1" data-st-tab="shifts" id="st-t-shifts" aria-controls="st-shifts">{icon("clock")}Смены</button>
+      <button type="button" role="tab" class="chip-btn" aria-selected="false" tabindex="-1" data-st-tab="stats" id="st-t-stats" aria-controls="st-stats">{icon("trophy")}Статистика</button>
+    </div>
+
+    <section id="st-queue" role="tabpanel" aria-labelledby="st-t-queue" class="st-queue">
+      <aside class="st-side">
+        <div class="st-filters" data-st-filters>
+          <div class="st-seg" data-st-status>
+            <button type="button" aria-pressed="false" data-v="">Все</button><button type="button" aria-pressed="true" data-v="open">Открыто <i data-c="open"></i></button>
+            <button type="button" aria-pressed="false" data-v="work">В работе <i data-c="work"></i></button><button type="button" aria-pressed="false" data-v="closed">Закрыто</button>
+          </div>
+          <div class="st-row">
+            <select data-st-f="department" aria-label="Отдел"><option value="">Все отделы</option></select>
+            <select data-st-f="source" aria-label="Источник"><option value="">Сайт и игра</option><option value="site">С сайта</option><option value="game">Из игры (/help)</option></select>
+          </div>
+          <div class="st-row">
+            <label class="st-check"><input type="checkbox" data-st-f="mine">Мои</label>
+            <label class="st-check"><input type="checkbox" data-st-f="unassigned">Никем не взятые <i data-c="unassigned"></i></label>
+          </div>
+          <input class="st-search" type="search" data-st-f="q" placeholder="Поиск по нику" aria-label="Поиск по нику" spellcheck="false">
+        </div>
+        <ul class="sp-list st-list" data-st-list><li class="sp-empty">Загружаем…</li></ul>
+      </aside>
+      <div class="st-work">
+        <div class="sp-hello" data-st-hello>{icon("chat")}<p>Выбери обращение из очереди.</p></div>
+        <div class="st-ticket" data-st-ticket hidden>
+          <div class="sp-thread" data-st-thread></div>
+          <aside class="st-card" data-st-card></aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="st-shifts" role="tabpanel" aria-labelledby="st-t-shifts" class="st-shifts" hidden data-st-shifts></section>
+    <section id="st-stats" role="tabpanel" aria-labelledby="st-t-stats" class="st-stats" hidden data-st-stats></section>
+  </div>
+</main>
+<dialog class="st-confirm" data-st-confirm>
+  <form method="dialog" class="st-confirm-in">
+    <h2 data-stc-title>Подтверждение</h2><p data-stc-text></p>
+    <label class="field" data-stc-field hidden><span>Сообщение игроку</span><textarea rows="3" maxlength="240" data-stc-input></textarea></label>
+    <div class="sp-form-act"><button class="btn btn-gold" value="ok" data-stc-ok>Выполнить</button><button class="btn btn-ghost" value="cancel" formnovalidate>Отмена</button></div>
+  </form>
+</dialog>
+""" + footer(p, SUPPORT_SCRIPTS + ["js/staff.js"])
+
+
 # ------------------------------------------------------------------ идеи и баги
 def page_ideas():
     p = ""
@@ -1383,7 +1504,7 @@ def build():
     (OUT / "shop.html").write_text(page_shop(), encoding="utf-8")
     if (ROOT / "data").exists():
         shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
-    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("kingdoms", page_kingdoms), ("404", page_404)):
+    for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("kingdoms", page_kingdoms), ("support", page_support), ("staff", page_staff), ("404", page_404)):
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)
@@ -1392,7 +1513,7 @@ def build():
         # без lastmod: сборка должна быть детерминированной (бот новостей коммитит только реальные изменения)
         urls = "".join(f"<url><loc>{root}/{u}</loc>{'<priority>1.0</priority>' if u == '' else ''}</url>\n" for u in dict.fromkeys(SITEMAP))
         (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n", encoding="utf-8")
-        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /player\nDisallow: /u/\n\nSitemap: {root}/sitemap.xml\n", encoding="utf-8")
+        (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /player\nDisallow: /u/\nDisallow: /support\nDisallow: /staff\n\nSitemap: {root}/sitemap.xml\n", encoding="utf-8")
     (OUT / "_redirects").write_text("/u/:nick /player 200\n", encoding="utf-8")
     print(f"Готово: {OUT} — {len(C.GUIDES) + 8} страниц")
     if MISSING:

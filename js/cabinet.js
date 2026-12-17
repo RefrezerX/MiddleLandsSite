@@ -106,6 +106,12 @@
     });
     document.querySelectorAll('[data-cab-label]').forEach(function (l) { l.textContent = s ? s.nick : 'Личный кабинет'; });
     document.documentElement.classList.toggle('is-authed', !!s);
+    var prof = (s && s.profile) || {};
+    document.querySelectorAll('[data-cab-staff]').forEach(function (l) { l.hidden = !(s && !s.demo && prof.staff); });
+    document.querySelectorAll('[data-sup-unread]').forEach(function (b) {
+      var n = (s && prof.supportUnread) || 0;
+      b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
+    });
     document.querySelectorAll('[data-cab-mypage]').forEach(function (l) {
       var base = l.getAttribute('href').split('?')[0];
       l.setAttribute('href', s && !s.demo ? base + '?nick=' + encodeURIComponent(s.nick) : base);

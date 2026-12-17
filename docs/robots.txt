@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /player
 Disallow: /u/
+Disallow: /support
+Disallow: /staff
 
 Sitemap: https://middlelands.fun/sitemap.xml
