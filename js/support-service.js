@@ -307,7 +307,7 @@
           ticketsCount: mine.length, lastTickets: mine.slice(-5).reverse().map(function (t) { return { id: t.id, title: t.title, status: t.status, createdAt: t.createdAt }; }) } });
       },
       staffList: wrap(function () {
-        if (!isMod()) throw fail('Нет доступа', 403, 'forbidden');
+        if (!meStaff()) throw fail('Нет доступа', 403, 'forbidden');
         return delay({ staff: STAFF.map(function (s, i) { return { nick: s.nick, role: s.role, team: s.team, online: i % 3 === 0 }; }) });
       }),
       shifts: wrap(function (month) {

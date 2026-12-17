@@ -43,7 +43,8 @@
       var line = $('[data-st-f="line"]');
       line.hidden = st.role === 'helper';
       if (st.role !== 'helper') filters.line = '2'; else delete filters.line;
-      if (st.role !== 'helper') S.staffList().then(function (d) { staffList = d.staff || []; }, function () {});
+      // список стаффа — для выбора адресата при передаче во 2-ю линию (доступен и хелперу)
+      S.staffList().then(function (d) { staffList = d.staff || []; }, function () {});
       loadQueue(true);
       if (!stopQueue) stopQueue = U.poll(function () { return loadQueue(false, true); }, 10000);
     }, function (e) { gate('Сервер недоступен', esc(e.message || ''), false); });
