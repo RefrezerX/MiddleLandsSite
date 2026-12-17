@@ -10,6 +10,7 @@
   // ?t=№ в адресе, остальные параметры (например, ?demo) сохраняем
   function setT(id) {
     var u = new URLSearchParams(location.search);
+    u.delete('ticket');
     if (id) u.set('t', id); else u.delete('t');
     var qs = u.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
@@ -64,8 +65,12 @@
       tickets = d.tickets || [];
       renderList();
       if (first) {
-        var want = +(new URLSearchParams(location.search).get('t') || location.hash.replace('#t', '')) || 0;
+        // ?ticket= — ссылка, которую сервер шлёт в игру и Discord; ?t= — наш собственный адрес
+        var qs = new URLSearchParams(location.search);
+        var want = +(qs.get('t') || qs.get('ticket') || location.hash.replace('#t', '')) || 0;
+        var sess = Auth.session(), isStaff = !!(sess && sess.profile && sess.profile.staff);
         if (want && tickets.some(function (t) { return t.id === want; })) openTicket(want);
+        else if (want && isStaff) { location.replace('staff.html?t=' + want); return; } // чужой тикет у стаффа — открываем в панели
         else if (!tickets.length) showForm();
       }
     }, fail);
@@ -125,8 +130,9 @@
     e.preventDefault();
     var f = form.elements, err = $('[data-sp-err]', form);
     var title = f.title.value.trim(), text = f.text.value.trim(), cat = (form.querySelector('input[name="category"]:checked') || {}).value;
+    var tmin = (meta.limits && meta.limits.textMin) || 5;
     if (title.length < 3) { err.textContent = 'Опиши проблему в заголовке — хотя бы 3 символа'; f.title.focus(); return; }
-    if (text.length < 5) { err.textContent = 'Добавь подробностей — хотя бы 5 символов'; f.text.focus(); return; }
+    if (text.length < tmin) { err.textContent = 'Добавь подробностей — хотя бы ' + tmin + ' символов'; f.text.focus(); return; }
     var btn = form.querySelector('[type="submit"]');
     btn.disabled = true; err.textContent = '';
     S.create({ category: cat, title: title, text: text }).then(function (d) {

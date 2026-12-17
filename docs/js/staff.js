@@ -11,6 +11,7 @@
   // ?t=№ в адресе, остальные параметры (например, ?demo) сохраняем
   function setT(id) {
     var u = new URLSearchParams(location.search);
+    u.delete('ticket');
     if (id) u.set('t', id); else u.delete('t');
     var qs = u.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
@@ -103,8 +104,10 @@
     qTimer = setTimeout(function () { filters.q = e.target.value.trim(); loadQueue(false); }, 300);
   });
 
+  var revKey = '';
   function loadQueue(first, poll) {
-    var f = Object.assign({}, filters);
+    var f = Object.assign({}, filters), key = JSON.stringify(filters);
+    if (key !== revKey) { rev = null; revKey = key; }
     if (poll && rev != null) f.rev = rev;
     return S.queue(f).then(function (d) {
       rev = d.rev != null ? d.rev : null;
@@ -117,7 +120,8 @@
       document.title = (waiting ? '(' + waiting + ') ' : '') + 'Панель поддержки — MiddleLands';
       renderQueue();
       if (first) {
-        var want = +(new URLSearchParams(location.search).get('t')) || 0;
+        var qs = new URLSearchParams(location.search);
+        var want = +(qs.get('t') || qs.get('ticket')) || 0;
         if (want) openTicket(want);
       }
     }, function (e) { if (e.status === 403) { startedFor = null; gate('Нет доступа', 'Сервер не подтвердил роль стаффа.', false); } });
