@@ -101,7 +101,19 @@
     form.elements.title.focus();
     setT(null);
   }
-  $('[data-sp-new]').addEventListener('click', showForm);
+  // у игрока может быть только одно незакрытое обращение и кулдаун после закрытия прошлого
+  function newTicket() {
+    var open = tickets.filter(function (t) { return t.status !== 'closed'; })[0];
+    if (open) { toast('У тебя уже есть открытое обращение — продолжим в нём', 'info'); openTicket(open.id); return; }
+    S.meta(true).then(function (m) {
+      meta = Object.assign(meta || {}, m);
+      if (m.openTicketId) { toast('У тебя уже есть открытое обращение — продолжим в нём', 'info'); loadList(false).then(function () { openTicket(m.openTicketId); }); return; }
+      if (m.cooldownLeftSec > 0) { toast('Новое обращение можно создать через ' + mins(m.cooldownLeftSec), 'info'); return; }
+      showForm();
+    }, function () { showForm(); });
+  }
+  function mins(sec) { var m = Math.ceil(sec / 60); return m <= 1 ? 'минуту' : m + ' мин'; }
+  $('[data-sp-new]').addEventListener('click', newTicket);
   $('[data-sp-cancel]').addEventListener('click', function () { form.hidden = true; hello.hidden = false; });
   form.elements.title.addEventListener('input', function () {
     var v = form.elements.title.value, hits = TIPS.filter(function (t) { return t[0].test(v); }).slice(0, 2);
@@ -113,8 +125,8 @@
     e.preventDefault();
     var f = form.elements, err = $('[data-sp-err]', form);
     var title = f.title.value.trim(), text = f.text.value.trim(), cat = (form.querySelector('input[name="category"]:checked') || {}).value;
-    if (title.length < 5) { err.textContent = 'Опиши проблему в заголовке — хотя бы 5 символов'; f.title.focus(); return; }
-    if (text.length < 10) { err.textContent = 'Добавь подробностей — хотя бы 10 символов'; f.text.focus(); return; }
+    if (title.length < 3) { err.textContent = 'Опиши проблему в заголовке — хотя бы 3 символа'; f.title.focus(); return; }
+    if (text.length < 5) { err.textContent = 'Добавь подробностей — хотя бы 5 символов'; f.text.focus(); return; }
     var btn = form.querySelector('[type="submit"]');
     btn.disabled = true; err.textContent = '';
     S.create({ category: cat, title: title, text: text }).then(function (d) {
@@ -122,7 +134,15 @@
       form.reset(); renderCats();
       toast('Обращение отправлено — хелперы уже видят его', 'ok');
       loadList(false).then(function () { openTicket(d.ticket.id); });
-    }, function (e2) { btn.disabled = false; err.textContent = e2.message; });
+    }, function (e2) {
+      btn.disabled = false;
+      if (e2.code === 'ticket_open' && e2.data && e2.data.ticketId) {
+        toast('У тебя уже есть открытое обращение — продолжим в нём', 'info');
+        return loadList(false).then(function () { openTicket(e2.data.ticketId); });
+      }
+      err.textContent = e2.code === 'cooldown' ? 'Новое обращение можно создать через ' + mins((e2.data && e2.data.retryAfterSec) || 300)
+        : e2.code === 'rate' ? 'Слишком часто — подожди немного' : e2.message;
+    });
   });
 
   /* ---------------------------------------------------------- переписка */
@@ -156,7 +176,7 @@
         '<p class="cab-note">Нужна ещё помощь — создай новое обращение.</p></div>';
     }
     return '<form class="sp-compose" data-sp-compose><label class="sr" for="sp-msg">Сообщение</label>' +
-      '<textarea id="sp-msg" name="text" rows="2" maxlength="2000" placeholder="Напиши ответ… (Ctrl+Enter — отправить)"></textarea>' +
+      '<textarea id="sp-msg" name="text" rows="2" maxlength="1000" placeholder="Напиши ответ… (Ctrl+Enter — отправить)"></textarea>' +
       '<button class="btn btn-gold" type="submit" aria-label="Отправить">' + sendIco + '</button></form>';
   }
   var sendIco = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 16-8-6 17-3-7z"/><path d="m11 14 9-10"/></svg>';
@@ -194,7 +214,11 @@
     S.send(openId, txt).then(function () {
       btn.disabled = false; ta.value = '';
       return refresh(openId);
-    }, function (err) { btn.disabled = false; toast(esc(err.message), 'info'); });
+    }, function (err) {
+      btn.disabled = false;
+      if (err.code === 'ticket_closed') { toast('Обращение уже закрыто', 'info'); openTicket(openId); return; }
+      toast(esc(err.code === 'rate' ? 'Слишком часто — подожди немного' : err.message), 'info');
+    });
   });
   thread.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) {

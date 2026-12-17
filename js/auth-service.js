@@ -81,6 +81,8 @@
           var err = new Error(data.error || (down ? 'Сервер сейчас перезагружается — вход заработает через пару минут.'
             : r.status === 401 ? 'Неверный ник или пароль' : 'Сервер ответил ошибкой ' + r.status));
           err.status = r.status;
+          err.code = data.code; // машинный код ошибки (support: ticket_open, cooldown, taken_by_other…)
+          err.data = data;
           throw err;
         }
         return data;

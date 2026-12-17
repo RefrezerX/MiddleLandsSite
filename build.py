@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "12"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "13"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -1275,7 +1275,7 @@ def page_support():
         <h2>Новое обращение</h2>
         <fieldset class="sp-cats" data-sp-cats><legend>Тема</legend></fieldset>
         <label class="field"><span>Коротко о проблеме</span><input name="title" type="text" maxlength="80" required placeholder="Например: не могу заправить огненный молот"></label>
-        <label class="field"><span>Подробности</span><textarea name="text" rows="6" maxlength="2000" required placeholder="Что делал, что ожидал, что получилось. Для жалобы — ник нарушителя, время и место словами."></textarea></label>
+        <label class="field"><span>Подробности</span><textarea name="text" rows="6" maxlength="1000" required placeholder="Что делал, что ожидал, что получилось. Для жалобы — ник нарушителя, время и место словами."></textarea></label>
         <div class="sp-tips" data-sp-tips hidden></div>
         <p class="cab-err" data-sp-err role="alert"></p>
         <div class="sp-form-act"><button class="btn btn-gold" type="submit">{icon("send")}<span>Отправить</span></button>
@@ -1321,7 +1321,7 @@ def page_staff():
             <button type="button" aria-pressed="false" data-v="work">В работе <i data-c="work"></i></button><button type="button" aria-pressed="false" data-v="closed">Закрыто</button>
           </div>
           <div class="st-row">
-            <select data-st-f="department" aria-label="Отдел"><option value="">Все отделы</option></select>
+            <select data-st-f="line" aria-label="Линия"><option value="2">2-я линия</option><option value="1">1-я линия</option><option value="all">Все линии</option></select>
             <select data-st-f="source" aria-label="Источник"><option value="">Сайт и игра</option><option value="site">С сайта</option><option value="game">Из игры (/help)</option></select>
           </div>
           <div class="st-row">
@@ -1348,7 +1348,8 @@ def page_staff():
 <dialog class="st-confirm" data-st-confirm>
   <form method="dialog" class="st-confirm-in">
     <h2 data-stc-title>Подтверждение</h2><p data-stc-text></p>
-    <label class="field" data-stc-field hidden><span>Сообщение игроку</span><textarea rows="3" maxlength="240" data-stc-input></textarea></label>
+    <label class="field" data-stc-field hidden><span data-stc-label>Сообщение игроку</span><textarea rows="3" maxlength="1000" data-stc-input></textarea></label>
+    <label class="field" data-stc-to hidden><span>Кому</span><select class="st-select"></select></label>
     <div class="sp-form-act"><button class="btn btn-gold" value="ok" data-stc-ok>Выполнить</button><button class="btn btn-ghost" value="cancel" formnovalidate>Отмена</button></div>
   </form>
 </dialog>

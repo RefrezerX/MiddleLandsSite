@@ -1464,3 +1464,15 @@ kbd{font:700 .78em/1 var(--sans);display:inline-block;min-width:2em;text-align:c
   .st-head h1{font-size:1.9rem}
 }
 .st-acts .btn{white-space:normal;text-align:center;line-height:1.2}
+.st-line{padding:1px 7px;margin-right:6px;border-radius:6px;font-weight:800;color:#fda4af;background:rgba(225,29,72,.14)}
+.st-esc{margin:8px 0 0!important;padding:8px 12px;border-radius:10px;color:var(--text)!important;background:rgba(225,29,72,.08);box-shadow:inset 0 0 0 1px rgba(225,29,72,.25)}
+.st-on{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.2)}
+.sp-th-head .is-on{color:#6ee7b7}
+.st-team{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:6px;font-weight:800;font-size:.78rem;color:var(--amber-hi);background:rgba(245,158,11,.12);vertical-align:middle}
+.st-row select[hidden]{display:none}
+.st-select,.st-confirm .field select{width:100%;padding:10px 12px;border:0;border-radius:12px;background:rgba(0,0,0,.3);color:var(--text);font:inherit;box-shadow:inset 0 0 0 1px var(--line-2)}
+.st-confirm [data-stc-to][hidden]{display:none}
+.sp-th-head{flex-wrap:wrap}
+.sp-th-head>div:first-child{flex:1 1 260px;min-width:0}
+.st-head-act{flex-wrap:wrap;justify-content:flex-end}
+.st-line{white-space:nowrap}
