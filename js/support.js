@@ -152,6 +152,8 @@
   });
 
   /* ---------------------------------------------------------- переписка */
+  // страница игрока никогда не показывает внутренние заметки стаффа (даже если смотрит стафф — свой тикет)
+  function pub(list) { return (list || []).filter(function (m) { return !m.internal; }); }
   function openTicket(id) {
     if (stopPoll) stopPoll();
     openId = id; lastMid = 0;
@@ -170,7 +172,7 @@
     var cat = (meta.categories.filter(function (c) { return c.id === t.category; })[0] || {}).name || '';
     return '<header class="sp-th-head"><div><h2>' + esc(t.title) + '</h2>' +
       '<p>' + U.status(t.status) + ' · №' + t.id + (cat ? ' · ' + esc(cat) : '') +
-      (t.assignee ? ' · отвечает <b>' + esc(t.assignee) + '</b>' : ' · ждёт хелпера') + '</p></div>' +
+      (t.status === 'closed' ? '' : t.assignee ? ' · отвечает <b>' + esc(t.assignee) + '</b>' : ' · ждёт хелпера') + '</p></div>' +
       (t.status !== 'closed' ? '<button class="btn btn-ghost btn-sm" type="button" data-sp-close>Закрыть</button>' : '') + '</header>';
   }
   function composer(t) {
@@ -189,6 +191,7 @@
 
   function renderThread(t, msgs) {
     var me = Auth.session().nick;
+    msgs = pub(msgs);
     thread.innerHTML = head(t) + '<ol class="sp-feed" data-sp-feed>' + U.messages(msgs, me) + '</ol>' + composer(t);
     thread.dataset.status = t.status;
     lastMid = msgs.length ? msgs[msgs.length - 1].id : 0;
@@ -204,7 +207,7 @@
       var feed = $('[data-sp-feed]', thread), stick = U.nearBottom(feed);
       var fresh = msgs.filter(function (m) { return m.id > lastMid; });
       if (!fresh.length) return;
-      feed.insertAdjacentHTML('beforeend', U.messages(fresh, Auth.session().nick).replace(/<li class="sp-day">.*?<\/li>/g, ''));
+      feed.insertAdjacentHTML('beforeend', U.messages(pub(fresh), Auth.session().nick).replace(/<li class="sp-day">.*?<\/li>/g, ''));
       lastMid = fresh[fresh.length - 1].id;
       if (stick) feed.scrollTop = feed.scrollHeight;
       $('.sp-th-head', thread).outerHTML = head(t);

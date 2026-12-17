@@ -183,7 +183,7 @@
       (t.assignee ? ' · взял <b>' + esc(t.assignee) + '</b>' : '') +
       (t.firstResponseAt ? ' · первый ответ через ' + U.dur(t.firstResponseAt - t.createdAt) : '') +
       (t.stars ? ' · оценка ' + '★'.repeat(t.stars) : '') + '</p>' +
-      (t.escalatedBy ? '<p class="st-esc">Передал <b>' + esc(t.escalatedBy) + '</b>' + (t.escalatedAt ? ' ' + U.ago(t.escalatedAt) : '') + ': ' + esc(t.escalateReason || '') + '</p>' : '') + '</div><div class="st-head-act">' + btns.join('') + '</div></header>';
+      (t.line === 2 && t.escalatedBy ? '<p class="st-esc">Передал <b>' + esc(t.escalatedBy) + '</b>' + (t.escalatedAt ? ' ' + U.ago(t.escalatedAt) : '') + ': ' + esc(t.escalateReason || '') + '</p>' : '') + '</div><div class="st-head-act">' + btns.join('') + '</div></header>';
   }
   function composer(t) {
     if (t.status === 'closed') return '<p class="sp-closed">Обращение закрыто' + (t.closedAt ? ' ' + U.day(t.closedAt).toLowerCase() + ' в ' + U.time(t.closedAt) : '') + '.</p>';
