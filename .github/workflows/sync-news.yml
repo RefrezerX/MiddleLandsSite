@@ -2,7 +2,7 @@ name: Новости из Discord
 
 on:
   schedule:
-    - cron: "17 */6 * * *"   # каждые 6 часов
+    - cron: "17 3 * * *"   # раз в сутки (06:17 МСК); живые новости идут с сервера
   workflow_dispatch:
 
 permissions:

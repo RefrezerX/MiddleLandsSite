@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "14"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "15"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -918,6 +918,7 @@ def news_body(text):
     return "".join(out)
 
 
+NEWS_CHANNELS = [("news", "Новости", "news"), ("events", "Ивенты", "star")]  # каналы Discord: ключ, подпись, иконка
 NEWS_TAG_ICON = {"Обновление": "anvil", "Событие": "star", "Анонс": "play", "Сервер": "server", "Команда": "user", "Мир": "globe"}
 
 
@@ -941,10 +942,12 @@ def news_card(n, prefix="", full=True):
                    + f'<a class="btn btn-ghost" href="{esc(n["url"])}" target="_blank" rel="noopener">{icon("discord")}Открыть в Discord</a></div>')
     cls = "nw-card glow" + ("" if full else " nw-short")
     href_open = f'<a class="nw-cover-link" href="{prefix}news.html#n{n["id"]}" aria-label="{esc(n["title"])}"></a>' if not full else ""
-    return f"""<article class="{cls}" id="n{n['id']}" data-tag="{esc(tag)}">{href_open}
+    ch = n.get("channel", "news")
+    ch_label = dict((k, l) for k, l, _ in NEWS_CHANNELS).get(ch, "Новости")
+    return f"""<article class="{cls}" id="n{n['id']}" data-tag="{esc(tag)}" data-channel="{esc(ch)}">{href_open}
   <header class="nw-head">
     <img class="nw-ava" src="{prefix}img/logo-small.png" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
-    <div><p class="nw-author">MiddleLands <span class="nw-bot">Новости</span></p><time datetime="{esc(n['date'])}">{ru_date(n['date'])}</time></div>
+    <div><p class="nw-author">MiddleLands <span class="nw-bot">{esc(ch_label)}</span></p><time datetime="{esc(n['date'])}">{ru_date(n['date'])}</time></div>
     <span class="nw-tag">{icon(NEWS_TAG_ICON.get(tag, 'news'))}{esc(tag)}</span>
   </header>
   <h2 class="nw-title">{esc(n['title'])}</h2>
@@ -1033,28 +1036,41 @@ def page_news():
     p = ""
     posts = news_data()
     tags = sorted({x.get("tag", "Новости") for x in posts})
-    chips = '<button type="button" class="chip-btn" aria-pressed="true" data-news-tag="*">' + icon("grid") + f'Все<small>{len(posts)}</small></button>' + "".join(
+    chips = '<button type="button" class="chip-btn" aria-pressed="true" data-news-tag="*">' + f'Все темы<small>{len(posts)}</small></button>' + "".join(
         f'<button type="button" class="chip-btn" aria-pressed="false" data-news-tag="{esc(t)}">{icon(NEWS_TAG_ICON.get(t, "news"))}{esc(t)}'
         f'<small>{sum(1 for x in posts if x.get("tag") == t)}</small></button>' for t in tags)
     cards = "".join(news_card(x, p) for x in posts)
-    return head("Новости MiddleLands", "Обновления, события и анонсы сервера MiddleLands из нашего Discord.", p, "page-news", path="news") + f"""
+    tabs = '<button type="button" class="chip-btn" role="tab" aria-selected="true" data-news-ch="*">' + icon("grid") + f'Все<small>{len(posts)}</small></button>' + "".join(
+        f'<button type="button" class="chip-btn" role="tab" aria-selected="false" data-news-ch="{k}">{icon(ic)}{l}'
+        f'<small>{sum(1 for x in posts if x.get("channel", "news") == k)}</small></button>' for k, l, ic in NEWS_CHANNELS)
+    return head("Новости и ивенты MiddleLands", "Обновления, игровые ивенты и анонсы сервера MiddleLands из нашего Discord.", p, "page-news", path="news") + f"""
 {nav(p, "news")}
 <header class="pg-hero pg-hero-sm">
   <div class="pg-hero-in wrap">
     <p class="crumbs"><a href="index.html">{icon("back")}На главную</a><span>/</span>Новости</p>
     <h1 class="pg-title">{icon("news", "ico pg-title-ico")}Новости</h1>
-    <p class="pg-lead">Всё, что выходит в канале «новости» нашего Discord: обновления, события и анонсы.</p>
+    <p class="pg-lead">Всё, что выходит в каналах «Новости» и «Игровые ивенты» нашего Discord: обновления, ивенты и анонсы.</p>
     <div class="pg-hero-act"><a class="btn btn-ghost" href="{esc(C.LINKS[2][2])}" target="_blank" rel="noopener">{icon("discord")}Наш Discord</a></div>
   </div>
 </header>
 <main id="main" class="nw-layout wrap">
+  <div class="nw-tabs" role="tablist" aria-label="Каналы">{tabs}</div>
   <div class="chips" role="group" aria-label="Темы">{chips}</div>
-  <div class="nw-feed">{cards}</div>
+  <div class="nw-feed" data-news-feed>{cards}</div>
+  <p class="sp-empty" data-news-empty hidden>Здесь пока пусто — загляни во вкладку «Все».</p>
 </main>
 <script>
-document.addEventListener('click',function(e){{var b=e.target.closest('[data-news-tag]');if(!b)return;var t=b.getAttribute('data-news-tag');
-document.querySelectorAll('[data-news-tag]').forEach(function(x){{x.setAttribute('aria-pressed',String(x===b))}});
-document.querySelectorAll('.nw-card').forEach(function(c){{c.hidden=t!=='*'&&c.getAttribute('data-tag')!==t}})}});
+(function(){{var st={{ch:'*',tag:'*'}};
+function apply(){{var n=0;document.querySelectorAll('.nw-card').forEach(function(c){{
+var ok=(st.ch==='*'||(c.getAttribute('data-channel')||'news')===st.ch)&&(st.tag==='*'||c.getAttribute('data-tag')===st.tag);c.hidden=!ok;if(ok)n++}});
+document.querySelector('[data-news-empty]').hidden=n>0}}
+function pick(sel,attr,v){{document.querySelectorAll(sel).forEach(function(x){{x.setAttribute(attr,String(x.getAttribute(sel.slice(1,-1))===v))}})}}
+document.addEventListener('click',function(e){{var b=e.target.closest('[data-news-tag],[data-news-ch]');if(!b)return;
+if(b.hasAttribute('data-news-ch')){{st.ch=b.getAttribute('data-news-ch');pick('[data-news-ch]','aria-selected',st.ch);
+history.replaceState(null,'',st.ch==='events'?'#events':location.pathname+location.search)}}
+else{{st.tag=b.getAttribute('data-news-tag');pick('[data-news-tag]','aria-pressed',st.tag)}}apply()}});
+if(location.hash==='#events'){{st.ch='events';pick('[data-news-ch]','aria-selected','events');apply()}}
+window.MLNewsFilter=apply;}})();
 </script>
 """ + footer(p)
 
