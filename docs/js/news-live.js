@@ -1,7 +1,7 @@
 /* MiddleLands — живые новости с игрового сервера (MLWebAPI GET /news, бот читает Discord раз в 3 мин).
    Страница уже собрана из data/news.json (это же видят поисковики); если сервер ответил —
    подменяем ленту свежими постами. Ошибка, 503 news_off, пустой ответ — остаётся собранная версия.
-   Ссылки image из Discord CDN живут ~сутки — только показываем, никуда не сохраняем.
+   image — постоянная копия на сервере (…/news/img/…) или внешняя https-картинка; в репозиторий не сохраняем.
    Весь текст постов экранируется: HTML из Discord не выполняется. */
 (function () {
   'use strict';
@@ -50,7 +50,7 @@
   function card(n, full) {
     var tag = n.tag || 'Новости', ch = n.channel || 'news', lk = link(n.link), id = String(n.id).replace(/\D/g, '');
     var discord = safeUrl(n.url, /(^|\.)discord\.com$/);
-    var img = full && safeUrl(n.image, /(^|\.)(discordapp\.(com|net)|discord\.com)$/);
+    var img = full && safeUrl(n.image); // сервер отдаёт свою постоянную копию (…/news/img/…) или внешнюю https-картинку
     var media = '';
     if (full && lk && lk.youtube) {
       media = '<a class="nw-media" href="https://www.youtube.com/watch?v=' + esc(lk.youtube) + '" target="_blank" rel="noopener">' +
@@ -67,7 +67,7 @@
       html = '<p>' + esc(plain.length > 160 ? plain.slice(0, 160).replace(/\s+\S*$/, '') + '…' : plain) + '</p>';
     }
     var acts = full ? '<div class="nw-act">' +
-      (lk ? '<a class="btn btn-gold" href="' + esc(lk.href) + '" target="_blank" rel="noopener nofollow">' + icon('play') + esc(lk.label) + '</a>' : '') +
+      (lk ? '<a class="btn btn-gold" href="' + esc(lk.href) + '" target="_blank" rel="noopener nofollow">' + icon(lk.youtube ? 'play' : 'link') + esc(lk.label) + '</a>' : '') +
       (discord ? '<a class="btn btn-ghost" href="' + esc(discord) + '" target="_blank" rel="noopener">' + icon('discord') + 'Открыть в Discord</a>' : '') + '</div>' : '';
     return '<article class="nw-card glow' + (full ? '' : ' nw-short') + '" id="n' + id + '" data-tag="' + esc(tag) + '" data-channel="' + esc(ch) + '">' +
       (full ? '' : '<a class="nw-cover-link" href="' + cfg.prefix + 'news.html#n' + id + '" aria-label="' + esc(n.title) + '"></a>') +

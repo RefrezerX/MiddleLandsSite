@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "16"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "17"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -922,7 +922,7 @@ def news_body(text):
 NEWS_CHANNELS = [("news", "Новости", "news"), ("events", "Ивенты", "star")]  # каналы Discord: ключ, подпись, иконка
 def news_cfg(prefix=""):
     """Настройки для js/news-live.js: иконки, подписи каналов (живые новости с сервера)."""
-    names = {"news", "play", "discord", *NEWS_TAG_ICON.values()}
+    names = {"news", "play", "link", "discord", *NEWS_TAG_ICON.values()}
     cfg = {"prefix": prefix, "channels": [[k, l] for k, l, _ in NEWS_CHANNELS], "tags": NEWS_TAG_ICON,
            "icons": {n: icon(n) for n in sorted(names) if n in ICONS}}
     return "<script>window.MLNewsCfg=" + json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/") + "</script>"
