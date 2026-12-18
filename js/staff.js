@@ -343,19 +343,26 @@
     var box = $('[data-st-shifts]');
     month = month || new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
     box.innerHTML = '<p class="sp-empty">Загружаем график…</p>';
-    S.shifts(month).then(function (d) { renderShifts(box, d); }, function (e) { box.innerHTML = '<p class="sp-empty">' + esc(e.message) + '</p>'; });
+    // .catch и для ошибок отрисовки: иначе «Загружаем график…» висит вечно
+    S.shifts(month).then(function (d) { renderShifts(box, d || {}); })
+      .catch(function (e) { box.innerHTML = '<p class="sp-empty">Не удалось показать график: ' + esc((e && e.message) || 'ошибка') + '</p>'; });
   }
   function renderShifts(box, d) {
-    var sh = meta.shifts, cur = d.current;
-    var curTitle = cur ? (sh.filter(function (x) { return x.id === cur.shift; })[0] || {}) : null;
+    var sh = meta.shifts || [];
+    // вне смены сервер отдаёт current: {shift: null, staff: []} — это «смены нет», а не пустой объект смены
+    var cur = d.current && d.current.shift ? d.current : null;
+    if (cur && !Array.isArray(cur.staff)) cur.staff = [];
+    var slot = cur ? sh.filter(function (x) { return x.id === cur.shift; })[0] : null;
+    var curTitle = cur ? String((slot && slot.title) || cur.shift).replace(/^Open\s*/, 'Смена ') : null;
     var today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
-    var dates = []; d.schedule.forEach(function (r) { if (dates.indexOf(r.date) < 0) dates.push(r.date); });
+    var schedule = Array.isArray(d.schedule) ? d.schedule : [];
+    var dates = []; schedule.forEach(function (r) { if (dates.indexOf(r.date) < 0) dates.push(r.date); });
     var meLow = staff.nick.toLowerCase();
-    var onShift = d.myOpen || (cur && cur.staff.some(function (s) { return s.openedAt && s.nick.toLowerCase() === meLow; }));
+    var onShift = !!d.myOpen || !!(cur && cur.staff.some(function (s) { return s.openedAt && s.nick.toLowerCase() === meLow; }));
     var label = { planned: 'план', opened: 'вышел', late: 'опоздал', missed: 'пропуск' };
     box.innerHTML =
       '<div class="st-now">' +
-        '<div><p class="st-card-h">Сейчас по МСК</p><h2>' + (curTitle ? esc(curTitle.title.replace(/^Open\s*/, 'Смена ')) : 'Вне смен (23:00–09:00)') + '</h2>' +
+        '<div><p class="st-card-h">Сейчас по МСК</p><h2>' + (curTitle ? esc(curTitle) : 'Вне смен (23:00–09:00)') + '</h2>' +
         (cur ? '<ul class="st-onduty">' + (cur.staff.length ? cur.staff.map(function (s) {
           return '<li class="' + (s.openedAt ? 'is-on' : '') + '"><img src="' + Auth.skin(s.nick).head + '" alt="" width="24" height="24">' + esc(s.nick) +
             '<small>' + (s.openedAt ? 'с ' + U.time(s.openedAt) : 'ещё не открыл') + '</small></li>'; }).join('') : '<li>Никого по графику</li>') + '</ul>' : '') + '</div>' +
@@ -373,12 +380,14 @@
         dates.map(function (dt) {
           var wd = new Date(dt + 'T12:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric' });
           return '<tr class="' + (dt === today ? 'is-today' : '') + '"><th>' + wd + '</th>' + sh.map(function (x) {
-            var r = d.schedule.filter(function (y) { return y.date === dt && y.shift === x.id; })[0];
-            return '<td>' + (r && r.team ? '<span class="st-team" title="' + esc(teamName(r.team)) + '">' + esc(r.team) + '</span>' : '') + (r ? r.staff.map(function (s) {
+            var r = schedule.filter(function (y) { return y.date === dt && y.shift === x.id; })[0];
+            return '<td>' + (r && r.team ? '<span class="st-team" title="' + esc(teamName(r.team)) + '">' + esc(r.team) + '</span>' : '') + (r ? (r.staff || []).map(function (s) {
               return '<span class="st-sh is-' + esc(s.status) + (s.nick.toLowerCase() === meLow ? ' is-me' : '') + '" title="' + esc(label[s.status] || s.status) + '">' + esc(s.nick) + '</span>';
             }).join('') : '') + '</td>';
           }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div>';
+        }).join('') + '</tbody></table></div>' +
+      (schedule.some(function (r) { return r.staff && r.staff.length; }) ? '' :
+        '<p class="cab-note">В графике пока никого: хелперов нужно распределить по командам — в игре <code class="cmd">/shift team &lt;ник&gt; &lt;A|B&gt;</code>.</p>');
   }
   $('[data-st-shifts]').addEventListener('click', function (e) {
     var m = e.target.closest('[data-month]');
