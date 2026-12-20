@@ -507,11 +507,12 @@ def page_index():
             + (f'<ol class="ev-steps">{steps}</ol>' if steps else "")
             + f'<a class="link-more" href="guides/events.html#s{e["n"]}">Подробнее о событии {icon("arrow")}</a></div>')
 
-    privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][1][1]))
+    privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][-1][1]))
     classes = []
     for n, x in enumerate(privs):
         img = CLASS_IMG.get(x["slug"], x["slug"])
-        v30, vf = x["variants"]
+        vf = x["variants"][-1]
+        v30 = x["variants"][0] if len(x["variants"]) > 1 else None
         bonus = "".join(f"<li>{inline(b)}</li>" for b in x["bonus"][:3])
         badge = f'<span class="cls-badge">{esc(x["badge"])}</span>' if x.get("badge") else ""
         role = x["short"].split("·", 1)[1].strip() if "·" in x["short"] else x["short"]
@@ -521,7 +522,7 @@ def page_index():
   <h3 class="cls-name">{esc(x['name'])}</h3>
   <p class="cls-role">{esc(role)}</p>
   <ul class="cls-bonus">{bonus}</ul>
-  <p class="cls-price"><b>{vf[1]} ₽</b> навсегда<small>или {v30[1]} ₽ / 30 дней</small></p>
+  <p class="cls-price"><b>{vf[1]} ₽</b> навсегда<small>{f"или {v30[1]} ₽ / 30 дней" if v30 else "только навсегда"}</small></p>
   <a class="cls-buy" href="shop.html#{x['slug']}">В магазин {icon("arrow")}</a>
 </article>""")
 
@@ -760,7 +761,7 @@ def _md(text):
 
 
 def _priv(p, prefix):
-    v30, vf = p["variants"]
+    v30 = p["variants"][0]
     toggle = "".join(
         f'<button type="button" class="sp-var" aria-pressed="{"true" if i == 0 else "false"}" '
         f'data-rub="{rub}" data-uah="{uah}" data-code="{code}" data-label="{esc(lbl)}">{esc(lbl)}<small>{rub} ₽ · {uah} ₴</small></button>'
@@ -1447,23 +1448,24 @@ def page_404():
 # ------------------------------------------------------------------ сравнение привилегий
 PRIV_TAGS = {
     "polar": ["pvp", "farm"], "kitsune": ["pvp"], "samurai": ["pvp"], "blackmarket": ["pvp", "farm"],
-    "tiki": ["farm"], "shark": ["pvp"], "farmer": ["farm", "craft"], "gatherer": ["farm", "craft"], "fisher": ["craft", "farm"],
+    "snowman": ["pvp"], "tiki": ["farm"], "shark": ["pvp"], "farmer": ["farm", "craft"], "gatherer": ["farm", "craft"], "fisher": ["craft", "farm"],
 }
 TAG_NAMES = [("pvp", "PvP", "shield"), ("farm", "Фарм", "skull"), ("craft", "Ремёсла", "anvil")]
 
 
 def priv_compare():
-    privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][1][1]))
+    privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][-1][1]))
     rows = []
     for x in privs:
-        v30, vf = x["variants"]
+        vf = x["variants"][-1]
+        v30 = x["variants"][0] if len(x["variants"]) > 1 else None
         tags = PRIV_TAGS.get(x["slug"], [])
         tg = "".join(f'<span class="cmp-tag cmp-{t}">{n}</span>' for t, n, _ in TAG_NAMES if t in tags)
         role = x["short"].split("·", 1)[1].strip() if "·" in x["short"] else x["short"]
         rows.append(f'<tr data-tags="{" ".join(tags)}" style="--acc:{x["accent"]}"><th scope="row"><a href="#{x["slug"]}"><span class="cmp-tier">{esc(x["tier"])}</span>{esc(x["name"])}</a></th>'
-                    f'<td class="cmp-role">{esc(role)}</td><td>{tg}</td><td class="num">{v30[1]} ₽<small>{v30[2]} ₴</small></td>'
+                    f'<td class="cmp-role">{esc(role)}</td><td>{tg}</td><td class="num">{f'{v30[1]} ₽<small>{v30[2]} ₴</small>' if v30 else '—'}</td>'
                     f'<td class="num"><b>{vf[1]} ₽</b><small>{vf[2]} ₴</small></td></tr>')
-    opts = "".join(f'<option value="{x["slug"]}" data-rub="{x["variants"][1][1]}" data-uah="{x["variants"][1][2]}">{esc(x["tier"])} · {esc(x["name"])} — {x["variants"][1][1]} ₽</option>' for x in privs)
+    opts = "".join(f'<option value="{x["slug"]}" data-rub="{x["variants"][-1][1]}" data-uah="{x["variants"][-1][2]}">{esc(x["tier"])} · {esc(x["name"])} — {x["variants"][-1][1]} ₽</option>' for x in privs)
     flt = '<button type="button" class="chip-btn" aria-pressed="true" data-cmp="*">' + icon("grid") + 'Все</button>' + "".join(
         f'<button type="button" class="chip-btn" aria-pressed="false" data-cmp="{t}">{icon(i)}{n}</button>' for t, n, i in TAG_NAMES)
     return f"""<section class="shop-sec" id="compare">
