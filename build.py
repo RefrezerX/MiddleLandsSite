@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "19"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "20"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -593,7 +593,7 @@ def page_index():
   <section class="sec wrap" id="classes">
     <header class="sec-head sec-head-split reveal">
       <div><p class="eyebrow">9 привилегий</p><h2 class="h2">Пути героя</h2></div>
-      <p>Собственные сеты брони, умения и команды. Каждую неделю — кейс со своим сетом. При апгрейде доплачиваешь только разницу.</p>
+      <p>Собственные сеты брони, умения и команды. Каждую неделю — кейс со своим сетом.</p>
     </header>
     <div class="cls-grid reveal">{"".join(classes)}</div>
     <a class="btn btn-gold btn-center reveal" href="shop.html">{icon("shop")}Все привилегии в магазине</a>
@@ -769,7 +769,7 @@ def _priv(p, prefix):
     details = (f"**Что входит**\n• Кейс со своим сетом — открывается раз в 7 дней: {p['set']}\n{SD.INCLUDES}\n\n"
                f"**Бонус полного сета**\n" + "\n".join("• " + x for x in p["bonus"]) + "\n\n"
                + ("**Оружие сета**\n" + "\n".join("• " + x for x in p["weapon"]) + "\n\n" if p["weapon"] else "")
-               + p["perks"] + "\n\n" + SD.UPGRADE)
+               + p["perks"])
     badge = f'<span class="sp-badge">{esc(p["badge"])}</span>' if p.get("badge") else ""
     cls_img = f'assets/classes/{CLASS_IMG.get(p["slug"], p["slug"])}.png'
     return f"""<article class="sp-card sp-priv glow" id="{p['slug']}" style="--acc:{p['accent']}" data-product>
@@ -841,7 +841,7 @@ def page_shop():
 
   <section class="shop-sec" id="privileges">
     <h2>Привилегии</h2>
-    <p class="shop-sec-lead">Классы выстроены лестницей: от C до S+. Каждая следующая включает всё, что дают привилегии ниже, а при апгрейде доплачиваешь только разницу.</p>
+    <p class="shop-sec-lead">Классы выстроены лестницей: от C до S+. Каждая следующая включает всё, что дают привилегии ниже.</p>
     <div class="sp-list">{privs}</div>
   </section>
 
@@ -871,7 +871,6 @@ def page_shop():
     <h2>Вопросы</h2>
     <details class="shop-q"><summary>Когда придёт покупка?</summary><p>Через Millida — сразу после оплаты. Через Donatello — после проверки платежа, обычно в течение нескольких часов, максимум за сутки.</p></details>
     <details class="shop-q"><summary>Ошибся в нике или покупка не пришла</summary><p>Напиши в Discord в канал поддержки: ник, товар, время и способ оплаты. Разберёмся и выдадим вручную.</p></details>
-    <details class="shop-q"><summary>Как работает апгрейд привилегии?</summary><p>Если у тебя уже есть привилегия ниже, при покупке старшей доплачиваешь только разницу. На Millida это считается автоматически, при оплате в гривнах — напиши в поддержку, посчитаем вручную.</p></details>
     <details class="shop-q"><summary>Что значит «30 дней» и «Навсегда»?</summary><p>«30 дней» — привилегия на месяц, потом её можно продлить. «Навсегда» — без срока, пока существует сервер.</p></details>
   </section>
 </main>
@@ -1465,21 +1464,14 @@ def priv_compare():
         rows.append(f'<tr data-tags="{" ".join(tags)}" style="--acc:{x["accent"]}"><th scope="row"><a href="#{x["slug"]}"><span class="cmp-tier">{esc(x["tier"])}</span>{esc(x["name"])}</a></th>'
                     f'<td class="cmp-role">{esc(role)}</td><td>{tg}</td><td class="num">{f'{v30[1]} ₽<small>{v30[2]} ₴</small>' if v30 else '—'}</td>'
                     f'<td class="num"><b>{vf[1]} ₽</b><small>{vf[2]} ₴</small></td></tr>')
-    opts = "".join(f'<option value="{x["slug"]}" data-rub="{x["variants"][-1][1]}" data-uah="{x["variants"][-1][2]}">{esc(x["tier"])} · {esc(x["name"])} — {x["variants"][-1][1]} ₽</option>' for x in privs)
     flt = '<button type="button" class="chip-btn" aria-pressed="true" data-cmp="*">' + icon("grid") + 'Все</button>' + "".join(
         f'<button type="button" class="chip-btn" aria-pressed="false" data-cmp="{t}">{icon(i)}{n}</button>' for t, n, i in TAG_NAMES)
     return f"""<section class="shop-sec" id="compare">
     <h2>Сравнить привилегии</h2>
-    <p class="shop-sec-lead">Отфильтруй по стилю игры и посчитай, сколько стоит апгрейд: доплачиваешь только разницу между привилегиями «навсегда».</p>
-    <div class="cmp glow" data-byn="{SD.RUB_PER_BYN}">
+    <p class="shop-sec-lead">Отфильтруй привилегии по стилю игры и сравни цены.</p>
+    <div class="cmp glow">
       <div class="chips" role="group" aria-label="Стиль игры">{flt}</div>
       <div class="table-wrap"><table class="cmp-table"><thead><tr><th>Привилегия</th><th>Роль</th><th>Стиль</th><th class="num">30 дней</th><th class="num">Навсегда</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-      <div class="cmp-calc">
-        <label class="field"><span>Сейчас у меня</span><select data-cmp-from><option value="" data-rub="0" data-uah="0">Ничего (Странник)</option>{opts}</select></label>
-        <span class="cmp-arrow" aria-hidden="true">{icon("arrow")}</span>
-        <label class="field"><span>Хочу</span><select data-cmp-to>{opts}</select></label>
-        <output class="cmp-out" data-cmp-out aria-live="polite"></output>
-      </div>
     </div>
   </section>"""
 
