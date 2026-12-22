@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "23"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "24"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -95,7 +95,6 @@ ICONS = {
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     "close": '<path d="M6 6l12 12M18 6 6 18"/>',
     "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-    "heart": '<path d="M4 8V6h2V4h4v2h4V4h4v2h2v5h-2v2h-2v2h-2v2h-2v2h-2v-2H8v-2H6v-2H4z"/>',
     "logout": '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
     "key": '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
     "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -156,8 +155,14 @@ GROUP_ICON = {"Начало": "sign", "Выживание": "snow", "Ремёс�
 PX_USED = set()  # какие иконки из img/icons/ попали на страницы
 
 
+def icon3d(name):
+    """Крупная объёмная иконка для плиток; если её нет — обычная."""
+    f = f"img/icons/3d/{name}.png"
+    return f'<img class="ico3" src="{f}?v={ASSET_V}" alt="" width="72" height="72" decoding="async">' if (ROOT / f).is_file() else icon(name)
+
+
 def icon(name, cls="ico"):
-    if (ROOT / "img" / "icons" / f"{name}.png").is_file():  # своя пиксельная иконка вместо контурной
+    if ("ph-ico" not in cls) and (ROOT / "img" / "icons" / f"{name}.png").is_file():  # цветная пиксельная вместо контурной
         PX_USED.add(name)
         return f'<i class="{cls} px px-{name}" aria-hidden="true"></i>'
     return (f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
@@ -192,7 +197,7 @@ def photo(src, alt, cls="", prefix="", ico="castle", fallback="", eager=False):
 
 def socials(prefix="", cls="socials"):
     items = "".join(
-        f'<li><a class="sigil glow" href="{ext_href(url, prefix)}">{icon(key)}'
+        f'<li><a class="sigil sigil-{key} glow" href="{ext_href(url, prefix)}">{icon(key)}'
         f'<span class="sigil-text"><span class="sigil-name">{esc(label)}</span>'
         f'<span class="sigil-note">{esc(note)}</span></span></a></li>'
         for key, label, url, note in C.LINKS)
@@ -266,7 +271,7 @@ def head(title, desc, prefix, body_cls, path=None, robots=None):
 <link rel="icon" href="{prefix}img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{prefix}assets/style.css?v={ASSET_V}">
 <script>
 document.documentElement.classList.add('js');if([11,0,1].indexOf(new Date().getMonth())>=0)document.documentElement.classList.add('is-winter');
@@ -454,7 +459,6 @@ def _level(text):
     return 2
 
 
-CLASS_IMG = {"blackmarket": "adventurer", "tiki": "shaman"}  # имена картинок в assets/classes
 TIER_ORDER = ["C", "B", "B+", "A", "S", "S+"]
 
 
@@ -465,7 +469,7 @@ def page_index():
 
     fact_icons = ["cube", "mountain", "download", "mic"]
     facts = "".join(
-        f'<li class="bento-card fact glow" data-tilt style="--i:{n}"><span class="fact-ico">{icon(fact_icons[n % 4])}</span>'
+        f'<li class="bento-card fact glow" data-tilt style="--i:{n}"><span class="fact-ico">{icon3d(fact_icons[n % 4])}</span>'
         f'<span class="fact-k">{esc(k)}</span><span class="fact-v">{esc(v)}</span></li>'
         for n, (k, v) in enumerate(C.FACTS))
     intro = "".join(f"<p>{esc(x)}</p>" for x in C.INTRO)
@@ -517,7 +521,6 @@ def page_index():
     privs = sorted(SD.PRIVILEGES, key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, x["variants"][-1][1]))
     classes = []
     for n, x in enumerate(privs):
-        img = CLASS_IMG.get(x["slug"], x["slug"])
         vf = x["variants"][-1]
         v30 = x["variants"][0] if len(x["variants"]) > 1 else None
         bonus = "".join(f"<li>{inline(b)}</li>" for b in x["bonus"][:3])
@@ -525,7 +528,7 @@ def page_index():
         role = x["short"].split("·", 1)[1].strip() if "·" in x["short"] else x["short"]
         classes.append(f"""<article class="cls glow" data-tilt style="--acc:{x['accent']};--i:{n}" data-tier="{esc(x['tier'])}">
   <header class="cls-top"><span class="cls-tier">{esc(x['tier'])}</span>{badge}</header>
-  <span class="cls-slot"><img class="cls-img" src="assets/classes/{img}.png" alt="" width="88" height="88" loading="lazy" onerror="this.style.visibility='hidden'"></span>
+  <img class="cls-img" src="assets/covers/{x["slug"]}.png" alt="" width="112" height="112" loading="lazy" onerror="this.style.visibility='hidden'">
   <h3 class="cls-name">{esc(x['name'])}</h3>
   <p class="cls-role">{esc(role)}</p>
   <ul class="cls-bonus">{bonus}</ul>
@@ -542,7 +545,6 @@ def page_index():
   <section class="hero" id="top">
     <div class="hero-bg" data-parallax>{photo("img/hero.jpg", "Мир MiddleLands", "hero-photo", p, "castle", eager=True)}</div>
     <canvas class="embers" aria-hidden="true"></canvas>
-    <div class="terrain" aria-hidden="true"></div>
     <div class="hero-in wrap">
       <p class="hero-kicker"><span class="pulse" aria-hidden="true"></span>{esc(S["season"])} уже идёт · Java {esc(S["version"])}</p>
       <h1 class="hero-title"><span class="logo3d" data-logo3d><img class="hero-logo" src="img/logo.png" alt="{esc(S["name"])}" width="560" height="273" onerror="this.replaceWith(document.createTextNode('{esc(S["name"])}'))"></span><span class="sr">{esc(S["name"])} — {esc(S["season"])}</span></h1>
@@ -559,9 +561,9 @@ def page_index():
     <a class="hero-scroll" href="#about" aria-label="Листать вниз"><span></span></a>
   </section>
 
-  <div class="strata">{home_hub()}</div>
+  {home_hub()}
 
-  <section class="sec wrap" id="about" data-layer="Рыхлая земля">
+  <section class="sec wrap" id="about">
     <header class="sec-head reveal"><p class="eyebrow">О сервере</p><h2 class="h2">Что такое MiddleLands</h2></header>
     <div class="bento">
       <div class="bento-card bento-intro reveal glow">{intro}</div>
@@ -571,12 +573,12 @@ def page_index():
 
   {home_news()}
 
-  <section class="sec wrap" id="realms" data-layer="Пещеры">
+  <section class="sec wrap" id="realms">
     <header class="sec-head reveal"><p class="eyebrow">Четыре мира</p><h2 class="h2">Земли</h2></header>
     <div class="realms-grid reveal">{realms}</div>
   </section>
 
-  <section class="sec wrap" id="guides" data-layer="Рудные жилы">
+  <section class="sec wrap" id="guides">
     <header class="sec-head sec-head-split reveal">
       <div><p class="eyebrow">{len(C.GUIDES)} гайдов</p><h2 class="h2">Механики сервера</h2></div>
       <p>Всё, чего нет в обычном Minecraft. Выбери раздел и открой подробный гайд.</p>
@@ -585,7 +587,7 @@ def page_index():
     <div class="tiles reveal" data-tiles>{tiles}</div>
   </section>
 
-  <section class="sec events" id="events" data-layer="Незер">
+  <section class="sec events" id="events">
     <div class="wrap">
       <header class="sec-head sec-head-split reveal">
         <div><p class="eyebrow eyebrow-red">По расписанию</p><h2 class="h2">События</h2></div>
@@ -596,10 +598,9 @@ def page_index():
         <div class="ev-stage glow">{"".join(ev_panels)}</div>
       </div>
     </div>
-    <div class="lava" aria-hidden="true"></div>
   </section>
 
-  <section class="sec wrap" id="classes" data-layer="Сокровищница">
+  <section class="sec wrap" id="classes">
     <header class="sec-head sec-head-split reveal">
       <div><p class="eyebrow">{len(privs)} привилегий</p><h2 class="h2">Пути героя</h2></div>
       <p>Собственные сеты брони, умения и команды. Каждую неделю — кейс со своим сетом.</p>
@@ -608,7 +609,7 @@ def page_index():
     <a class="btn btn-gold btn-center reveal" href="shop.html">{icon("shop")}Все привилегии в магазине</a>
   </section>
 
-  <section class="sec wrap" id="join" data-layer="Глубинный камень">
+  <section class="sec wrap" id="join">
     <header class="sec-head reveal"><p class="eyebrow">Три шага</p><h2 class="h2">Как начать играть</h2></header>
     <ol class="steps reveal">{steps}</ol>
     <div class="join-cta reveal glow">
@@ -617,13 +618,11 @@ def page_index():
     </div>
   </section>
 
-  <section class="sec wrap" id="community" data-layer="Бедрок">
+  <section class="sec wrap" id="community">
     <header class="sec-head reveal"><p class="eyebrow">Сообщество</p><h2 class="h2">Мы на связи</h2></header>
     <div class="reveal">{socials(p)}</div>
   </section>
 </main>
-<div class="progress" aria-hidden="true"></div>
-<div class="depth" aria-hidden="true"><b data-depth-y>Y 72</b><span data-depth-name>Поверхность</span></div>
 {news_cfg(p)}
 """ + footer(p, ["js/logo3d.js", "js/news-live.js"])
 
@@ -771,6 +770,14 @@ def _md(text):
     return "".join(out)
 
 
+def sp_art(slug, alt, prefix, ico):
+    """Картинка товара: свой файл из img/shop/ главнее, иначе — нарисованная обложка."""
+    own = f"img/shop/{slug}.png"
+    if (ROOT / own).is_file():
+        return photo(own, alt, "sp-photo", prefix, ico)
+    return photo(f"assets/covers/{slug}.png", alt, "sp-photo is-cover", prefix, ico)
+
+
 def _priv(p, prefix):
     v30 = p["variants"][0]
     toggle = "".join(
@@ -782,9 +789,8 @@ def _priv(p, prefix):
                + ("**Оружие сета**\n" + "\n".join("• " + x for x in p["weapon"]) + "\n\n" if p["weapon"] else "")
                + p["perks"])
     badge = f'<span class="sp-badge">{esc(p["badge"])}</span>' if p.get("badge") else ""
-    cls_img = f'assets/classes/{CLASS_IMG.get(p["slug"], p["slug"])}.png'
     return f"""<article class="sp-card sp-priv glow" id="{p['slug']}" style="--acc:{p['accent']}" data-product>
-  {photo(f"img/shop/{p['slug']}.png", p["name"], "sp-photo", prefix, "crown", fallback=cls_img)}
+  {sp_art(p['slug'], p["name"], prefix, "crown")}
   <div class="sp-body">
     <p class="sp-meta"><span class="sp-tier">Класс {esc(p['tier'])}</span>{badge}</p>
     <h3 class="sp-name">{esc(p['name'])}</h3>
@@ -800,7 +806,7 @@ def _priv(p, prefix):
 
 def _small(it, prefix, kind="sp-case"):
     return f"""<article class="sp-card {kind} glow" id="{it['slug']}" style="--acc:{it.get('accent', '#f59e0b')}" data-product>
-  {photo(f"img/shop/{it['slug']}.png", it["name"], "sp-photo", prefix, "star" if kind == "sp-case" else "flag")}
+  {sp_art(it['slug'], it["name"], prefix, "star")}
   <div class="sp-body">
     {f'<p class="sp-meta"><span class="sp-badge">{esc(it["badge"])}</span></p>' if it.get("badge") else ""}
     <h3 class="sp-name">{esc(it['name'])}</h3>
@@ -819,7 +825,7 @@ def page_shop():
     cases = "".join(_small(x, p) for x in SD.CASES)
     s = SD.SUPPORT
     support = f"""<article class="sp-card sp-extra sp-support glow" id="support" style="--acc:#e11d48">
-  {photo("img/shop/support.png", s["name"], "sp-photo", p, "heart")}
+  {sp_art("support", s["name"], p, "star")}
   <div class="sp-body">
     <h3 class="sp-name">{esc(s['name'])}</h3>
     <p class="sp-short">{esc(s['desc'])}</p>
@@ -1504,7 +1510,7 @@ def home_hub():
         ("#cabinet", "user", "Личный кабинет", "Профиль, скин и пароль", "data-cab-open"),
     ]
     tiles = "".join(
-        f'<li style="--i:{n}"><a class="hub-card glow" href="{href}" {attr} data-tilt><span class="hub-ico">{icon(ico)}</span>'
+        f'<li style="--i:{n}"><a class="hub-card glow" href="{href}" {attr} data-tilt><span class="hub-ico">{icon3d(ico)}</span>'
         f'<span class="hub-t">{esc(t)}</span><span class="hub-s">{esc(sub)}</span>{icon("arrow", "ico hub-arr")}</a></li>'
         for n, (href, ico, t, sub, attr) in enumerate(hub))
     return f'<nav class="hub wrap" aria-label="Разделы сайта"><ul class="hub-grid reveal">{tiles}</ul></nav>'
@@ -1539,9 +1545,6 @@ def build():
         shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
     for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("kingdoms", page_kingdoms), ("support", page_support), ("staff", page_staff), ("404", page_404)):
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
-    if PX_USED:  # иконки из img/icons/ подключаются через CSS, чтобы работать с любой глубины
-        with (OUT / "assets" / "style.css").open("a", encoding="utf-8") as f:
-            f.write("".join(f".px-{n}{{background:url(../img/icons/{n}.png?v={ASSET_V}) 50%/contain no-repeat content-box!important}}\n" for n in sorted(PX_USED)))
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)
     root = (C.SITE.get("url") or "").rstrip("/")
@@ -1552,6 +1555,9 @@ def build():
         (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /player\nDisallow: /u/\nDisallow: /support\nDisallow: /staff\n\nSitemap: {root}/sitemap.xml\n", encoding="utf-8")
     (OUT / "_redirects").write_text("/u/:nick /player 200\n", encoding="utf-8")
     print(f"Готово: {OUT} — {len(C.GUIDES) + 8} страниц")
+    if PX_USED:  # цветные иконки подключаются через CSS, чтобы работать с любой глубины
+        with (OUT / "assets" / "style.css").open("a", encoding="utf-8") as f:
+            f.write("".join(f".px-{n}{{background-image:url(../img/icons/{n}.png?v={ASSET_V})!important}}\n" for n in sorted(PX_USED)))
     if MISSING:
         print(f"Пока без картинок ({len(MISSING)}), вместо них заглушки. Положите файлы в эти пути и пересоберите:")
         for m in sorted(MISSING):
