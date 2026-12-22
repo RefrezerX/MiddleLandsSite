@@ -191,7 +191,7 @@
 
   /* ---------------------------------------------------------- скролл: панель, параллакс, прогресс, «наверх» */
   var bar = $('.topbar'), prog = $('.progress'), up = $('.to-top');
-  var par = $$('[data-parallax]');
+  var par = $$('[data-parallax]'), depth = $('.depth'), layers = $$('[data-layer]');
   var ticking = false;
   function onScroll() {
     ticking = false;
@@ -200,7 +200,16 @@
     if (!reduce) par.forEach(function (p) { if (y < innerHeight * 1.2) p.style.setProperty('--par', (y * 0.3) + 'px'); });
     if (prog) {
       var h = document.documentElement.scrollHeight - innerHeight;
-      prog.style.transform = 'scaleX(' + (h > 0 ? y / h : 0) + ')';
+      prog.style.setProperty('--p', h > 0 ? (y / h).toFixed(4) : 0);
+      prog.classList.toggle('is-on', y > 200);
+    }
+    if (depth) {
+      // «глубиномер»: от Y 72 наверху до Y −64 у бедрока
+      var full = document.documentElement.scrollHeight - innerHeight, name = 'Поверхность';
+      layers.forEach(function (s) { if (s.getBoundingClientRect().top < innerHeight * 0.55) name = s.getAttribute('data-layer'); });
+      depth.classList.toggle('is-on', y > 200);
+      depth.firstElementChild.textContent = 'Y ' + String(Math.round(72 - 136 * (full > 0 ? y / full : 0))).replace('-', '−');
+      depth.lastElementChild.textContent = name;
     }
     if (up) up.classList.toggle('is-on', y > 900);
   }
@@ -308,13 +317,14 @@
   var canvas = document.querySelector('.embers');
   if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var ctx = canvas.getContext('2d');
-  var w, h, dpr, parts = [], visible = true, running = false;
+  var w, h, dpr, parts = [], flakes = [], visible = true, running = false;
+  var winter = document.documentElement.classList.contains('is-winter');
   var sprite = (function () {
-    // Одна заранее нарисованная «искра» — рисовать её дешевле, чем градиент на каждый кадр.
+    // Одна заранее нарисованная «искра» — квадрат, как частицы в игре, с мягким свечением.
     var s = document.createElement('canvas'); s.width = s.height = 32;
-    var c = s.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, 'rgba(255,220,150,1)'); g.addColorStop(.25, 'rgba(251,170,60,.85)'); g.addColorStop(1, 'rgba(245,110,20,0)');
-    c.fillStyle = g; c.fillRect(0, 0, 32, 32); return s;
+    var c = s.getContext('2d'), g = c.createRadialGradient(16, 16, 2, 16, 16, 16);
+    g.addColorStop(0, 'rgba(251,150,40,.55)'); g.addColorStop(1, 'rgba(245,110,20,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 32, 32); c.fillStyle = '#ffd27a'; c.fillRect(11, 11, 10, 10); return s;
   })();
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -333,7 +343,10 @@
     resize();
     var n = Math.round(Math.min(90, w / 16));
     parts = [];
+    if (winter) n = Math.round(n / 3);
     for (var i = 0; i < n; i++) parts.push(spawn(false));
+    flakes = [];
+    if (winter) for (i = 0; i < Math.min(130, w / 9); i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, s: 2 + Math.floor(Math.random() * 3) * 1.5, t: Math.random() * 6.28 });
   }
   function tick() {
     if (!visible || document.hidden) { running = false; return; }
@@ -347,6 +360,17 @@
       ctx.globalAlpha = fade * (0.75 + Math.sin(p.t * 3) * 0.25);
       var s = p.r * 6;
       ctx.drawImage(sprite, p.x - s / 2, p.y - s / 2, s, s);
+    }
+    if (flakes.length) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#e8f1fa';
+      for (i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.t += 0.012; f.y += 0.25 + f.s * 0.13; f.x += Math.sin(f.t) * 0.35 - 0.12;
+        if (f.y > h - 90) { f.y = -8; f.x = Math.random() * w; }
+        if (f.x < -8) f.x = w + 4;
+        ctx.globalAlpha = 0.25 + f.s * 0.11;
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      }
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(tick);

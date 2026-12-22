@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "22"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "23"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -95,6 +95,7 @@ ICONS = {
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     "close": '<path d="M6 6l12 12M18 6 6 18"/>',
     "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    "heart": '<path d="M4 8V6h2V4h4v2h4V4h4v2h2v5h-2v2h-2v2h-2v2h-2v2h-2v-2H8v-2H6v-2H4z"/>',
     "logout": '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
     "key": '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
     "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -152,7 +153,13 @@ GUIDE_ICON = {
 GROUP_ICON = {"Начало": "sign", "Выживание": "snow", "Ремёсла": "anvil", "Бой": "shield", "Мир": "globe"}
 
 
+PX_USED = set()  # какие иконки из img/icons/ попали на страницы
+
+
 def icon(name, cls="ico"):
+    if (ROOT / "img" / "icons" / f"{name}.png").is_file():  # своя пиксельная иконка вместо контурной
+        PX_USED.add(name)
+        return f'<i class="{cls} px px-{name}" aria-hidden="true"></i>'
     return (f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>')
 
@@ -259,10 +266,10 @@ def head(title, desc, prefix, body_cls, path=None, robots=None):
 <link rel="icon" href="{prefix}img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{prefix}assets/style.css?v={ASSET_V}">
 <script>
-document.documentElement.classList.add('js');
+document.documentElement.classList.add('js');if([11,0,1].indexOf(new Date().getMonth())>=0)document.documentElement.classList.add('is-winter');
 function mlImgFail(i){{if(i.dataset.fb){{i.src=i.dataset.fb;i.removeAttribute('data-fb');return}}var f=i.closest('.photo');if(f)f.classList.add('is-empty');i.remove()}}
 </script>
 </head>
@@ -518,7 +525,7 @@ def page_index():
         role = x["short"].split("·", 1)[1].strip() if "·" in x["short"] else x["short"]
         classes.append(f"""<article class="cls glow" data-tilt style="--acc:{x['accent']};--i:{n}" data-tier="{esc(x['tier'])}">
   <header class="cls-top"><span class="cls-tier">{esc(x['tier'])}</span>{badge}</header>
-  <img class="cls-img" src="assets/classes/{img}.png" alt="" width="96" height="96" loading="lazy" onerror="this.style.visibility='hidden'">
+  <span class="cls-slot"><img class="cls-img" src="assets/classes/{img}.png" alt="" width="88" height="88" loading="lazy" onerror="this.style.visibility='hidden'"></span>
   <h3 class="cls-name">{esc(x['name'])}</h3>
   <p class="cls-role">{esc(role)}</p>
   <ul class="cls-bonus">{bonus}</ul>
@@ -535,6 +542,7 @@ def page_index():
   <section class="hero" id="top">
     <div class="hero-bg" data-parallax>{photo("img/hero.jpg", "Мир MiddleLands", "hero-photo", p, "castle", eager=True)}</div>
     <canvas class="embers" aria-hidden="true"></canvas>
+    <div class="terrain" aria-hidden="true"></div>
     <div class="hero-in wrap">
       <p class="hero-kicker"><span class="pulse" aria-hidden="true"></span>{esc(S["season"])} уже идёт · Java {esc(S["version"])}</p>
       <h1 class="hero-title"><span class="logo3d" data-logo3d><img class="hero-logo" src="img/logo.png" alt="{esc(S["name"])}" width="560" height="273" onerror="this.replaceWith(document.createTextNode('{esc(S["name"])}'))"></span><span class="sr">{esc(S["name"])} — {esc(S["season"])}</span></h1>
@@ -551,9 +559,9 @@ def page_index():
     <a class="hero-scroll" href="#about" aria-label="Листать вниз"><span></span></a>
   </section>
 
-  {home_hub()}
+  <div class="strata">{home_hub()}</div>
 
-  <section class="sec wrap" id="about">
+  <section class="sec wrap" id="about" data-layer="Рыхлая земля">
     <header class="sec-head reveal"><p class="eyebrow">О сервере</p><h2 class="h2">Что такое MiddleLands</h2></header>
     <div class="bento">
       <div class="bento-card bento-intro reveal glow">{intro}</div>
@@ -563,12 +571,12 @@ def page_index():
 
   {home_news()}
 
-  <section class="sec wrap" id="realms">
+  <section class="sec wrap" id="realms" data-layer="Пещеры">
     <header class="sec-head reveal"><p class="eyebrow">Четыре мира</p><h2 class="h2">Земли</h2></header>
     <div class="realms-grid reveal">{realms}</div>
   </section>
 
-  <section class="sec wrap" id="guides">
+  <section class="sec wrap" id="guides" data-layer="Рудные жилы">
     <header class="sec-head sec-head-split reveal">
       <div><p class="eyebrow">{len(C.GUIDES)} гайдов</p><h2 class="h2">Механики сервера</h2></div>
       <p>Всё, чего нет в обычном Minecraft. Выбери раздел и открой подробный гайд.</p>
@@ -577,7 +585,7 @@ def page_index():
     <div class="tiles reveal" data-tiles>{tiles}</div>
   </section>
 
-  <section class="sec events" id="events">
+  <section class="sec events" id="events" data-layer="Незер">
     <div class="wrap">
       <header class="sec-head sec-head-split reveal">
         <div><p class="eyebrow eyebrow-red">По расписанию</p><h2 class="h2">События</h2></div>
@@ -588,18 +596,19 @@ def page_index():
         <div class="ev-stage glow">{"".join(ev_panels)}</div>
       </div>
     </div>
+    <div class="lava" aria-hidden="true"></div>
   </section>
 
-  <section class="sec wrap" id="classes">
+  <section class="sec wrap" id="classes" data-layer="Сокровищница">
     <header class="sec-head sec-head-split reveal">
-      <div><p class="eyebrow">9 привилегий</p><h2 class="h2">Пути героя</h2></div>
+      <div><p class="eyebrow">{len(privs)} привилегий</p><h2 class="h2">Пути героя</h2></div>
       <p>Собственные сеты брони, умения и команды. Каждую неделю — кейс со своим сетом.</p>
     </header>
     <div class="cls-grid reveal">{"".join(classes)}</div>
     <a class="btn btn-gold btn-center reveal" href="shop.html">{icon("shop")}Все привилегии в магазине</a>
   </section>
 
-  <section class="sec wrap" id="join">
+  <section class="sec wrap" id="join" data-layer="Глубинный камень">
     <header class="sec-head reveal"><p class="eyebrow">Три шага</p><h2 class="h2">Как начать играть</h2></header>
     <ol class="steps reveal">{steps}</ol>
     <div class="join-cta reveal glow">
@@ -608,11 +617,13 @@ def page_index():
     </div>
   </section>
 
-  <section class="sec wrap" id="community">
+  <section class="sec wrap" id="community" data-layer="Бедрок">
     <header class="sec-head reveal"><p class="eyebrow">Сообщество</p><h2 class="h2">Мы на связи</h2></header>
     <div class="reveal">{socials(p)}</div>
   </section>
 </main>
+<div class="progress" aria-hidden="true"></div>
+<div class="depth" aria-hidden="true"><b data-depth-y>Y 72</b><span data-depth-name>Поверхность</span></div>
 {news_cfg(p)}
 """ + footer(p, ["js/logo3d.js", "js/news-live.js"])
 
@@ -808,6 +819,7 @@ def page_shop():
     cases = "".join(_small(x, p) for x in SD.CASES)
     s = SD.SUPPORT
     support = f"""<article class="sp-card sp-extra sp-support glow" id="support" style="--acc:#e11d48">
+  {photo("img/shop/support.png", s["name"], "sp-photo", p, "heart")}
   <div class="sp-body">
     <h3 class="sp-name">{esc(s['name'])}</h3>
     <p class="sp-short">{esc(s['desc'])}</p>
@@ -1527,6 +1539,9 @@ def build():
         shutil.copytree(ROOT / "data", OUT / "data", dirs_exist_ok=True)
     for name, fn in (("wiki", page_wiki), ("news", page_news), ("tops", page_tops), ("ideas", page_ideas), ("player", page_player), ("kingdoms", page_kingdoms), ("support", page_support), ("staff", page_staff), ("404", page_404)):
         (OUT / f"{name}.html").write_text(fn(), encoding="utf-8")
+    if PX_USED:  # иконки из img/icons/ подключаются через CSS, чтобы работать с любой глубины
+        with (OUT / "assets" / "style.css").open("a", encoding="utf-8") as f:
+            f.write("".join(f".px-{n}{{background:url(../img/icons/{n}.png?v={ASSET_V}) 50%/contain no-repeat content-box!important}}\n" for n in sorted(PX_USED)))
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
     # Cloudflare Pages: красивый адрес профиля /u/Ник → player.html (ник читает js/player.js)
     root = (C.SITE.get("url") or "").rstrip("/")

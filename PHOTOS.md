@@ -29,6 +29,21 @@
 | `img/guides/life.jpg` | Обложка гайда «Жизнь на сервере» и плитка на главной | Игроки сидят у костра с питомцами | 16:9, от 1600×900 |
 | `img/guides/karts.jpg` | Гайд «Картинг» | Старт гонки на картах. 16:9, от 1600×900 |
 
+## Пиксельные иконки меню и разделов
+Файлы `img/icons/<имя>.png`, прозрачный фон, квадрат 32×32 или 64×64. Как только файл появился и сайт пересобран,
+иконка сама заменит контурную везде, где она встречается.
+
+| Файл | Где видно |
+|---|---|
+| `home.png` `book.png` `news.png` `trophy.png` `castle.png` `bulb.png` `shop.png` `user.png` | Меню и плитки на главной: Главная, Вики, Новости, Топы, Королевства, Идеи, Магазин, Кабинет |
+| `cube.png` `mountain.png` `download.png` `mic.png` | Блок «Что такое MiddleLands»: версия, мир, вход, голос |
+| `sign.png` `snow.png` `flask.png` `anvil.png` `pot.png` `mug.png` `sprout.png` `fish.png` `shield.png` `target.png` `skull.png` `flag.png` `wheel.png` `coins.png` `campfire.png` | Гайды и категории |
+| `telegram.png` `discord.png` `youtube.png` `tiktok.png` | Соцсети |
+
+## Магазин
+`img/shop/<имя>.png`, прозрачный фон, квадрат от 256×256: привилегии, кейсы (`case-*.png`), боевой пропуск, `support.png` (сердце для «Поддержать сервер»).
+Полный список недостающих файлов печатает `python build.py`.
+
 ## Уже готово
 - `img/logo.png`, `img/logo-small.png` — логотип из ресурспака сервера
 - `img/favicon.png` — значок вкладки
