@@ -154,6 +154,8 @@
     gl.uniform1i(U.uMap, 0); gl.uniform1f(U.uCam, CAM);
     gl.enable(gl.DEPTH_TEST);
     box.appendChild(cv);
+    // сразу после выкладки браузер может получить старый style.css — тогда лучше обычная картинка
+    if (getComputedStyle(cv).position !== 'absolute') throw new Error('старые стили');
 
     var maxDpr = 2, unit = 1;
     function resize() {
