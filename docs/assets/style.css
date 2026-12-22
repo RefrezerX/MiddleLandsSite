@@ -125,6 +125,15 @@ kbd{font:700 .78em/1 var(--sans);display:inline-block;min-width:2em;text-align:c
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(251,191,36,.6)}70%{box-shadow:0 0 0 10px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
 .hero-title{margin:0 0 14px;font:700 clamp(3.4rem,9vw,7rem)/.9 var(--serif);color:var(--text)}
 .hero-logo{width:min(560px,84vw);height:auto;image-rendering:pixelated;filter:drop-shadow(0 12px 30px rgba(0,0,0,.7)) drop-shadow(0 0 30px rgba(245,158,11,.22));animation:float 6s ease-in-out infinite}
+/* объёмный логотип: холст шире картинки, чтобы блокам было куда разлетаться */
+.logo3d{position:relative;display:inline-block;isolation:isolate;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.logo3d:active{cursor:grabbing}
+.logo3d .hero-logo{display:block}
+.logo3d::before{content:"";position:absolute;z-index:-1;inset:-20% -12% -34%;pointer-events:none;opacity:0;transition:opacity 1.6s ease;
+  background:radial-gradient(50% 50% at 50% 48%,rgba(4,5,8,.6),rgba(4,5,8,.34) 50%,transparent),radial-gradient(44% 28% at 50% 71%,rgba(245,120,20,.3),rgba(245,120,20,.1) 55%,transparent)}
+.logo3d-cv{position:absolute;left:-22%;top:-50%;width:144%;height:200%;pointer-events:none;opacity:0}
+.logo3d.is-3d::before,.logo3d.is-3d .logo3d-cv{opacity:1}
+.logo3d.is-3d .hero-logo{opacity:0;animation:none;filter:none}
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -8px}}
 .hero-sub{max-width:34ch;font:500 clamp(1.3rem,2.3vw,1.7rem)/1.35 var(--serif);color:#efe7d4;margin:0 0 30px;text-wrap:balance}
 .hero-panel{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;max-width:860px}

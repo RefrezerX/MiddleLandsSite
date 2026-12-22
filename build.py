@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "20"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "21"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -537,7 +537,7 @@ def page_index():
     <canvas class="embers" aria-hidden="true"></canvas>
     <div class="hero-in wrap">
       <p class="hero-kicker"><span class="pulse" aria-hidden="true"></span>{esc(S["season"])} уже идёт · Java {esc(S["version"])}</p>
-      <h1 class="hero-title"><img class="hero-logo" src="img/logo.png" alt="{esc(S["name"])}" width="560" height="160" onerror="this.replaceWith(document.createTextNode('{esc(S["name"])}'))"><span class="sr">{esc(S["name"])} — {esc(S["season"])}</span></h1>
+      <h1 class="hero-title"><span class="logo3d" data-logo3d><img class="hero-logo" src="img/logo.png" alt="{esc(S["name"])}" width="560" height="273" onerror="this.replaceWith(document.createTextNode('{esc(S["name"])}'))"></span><span class="sr">{esc(S["name"])} — {esc(S["season"])}</span></h1>
       <p class="hero-sub">Тёмное средневековое RPG-выживание: живой мир, ремёсла, классы и королевства.</p>
       <div class="hero-panel">
         {ip_switch()}
@@ -614,7 +614,7 @@ def page_index():
   </section>
 </main>
 {news_cfg(p)}
-""" + footer(p, ["js/news-live.js"])
+""" + footer(p, ["js/logo3d.js", "js/news-live.js"])
 
 
 # ------------------------------------------------------------------ гайды
