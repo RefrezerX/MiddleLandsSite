@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "24"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "25"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -995,6 +995,8 @@ def top_rows(kind, rows):
             val = f'{fmt_num(r["hours"], 1 if r["hours"] < 100 else 0)} ч'
         elif kind == "balance":
             val = f'{fmt_num(r["balance"])} ⛃'
+        elif "rub" in r:
+            val = f'{fmt_num(r["rub"])} ₽'
         else:
             val = f'<span class="tp-tier">{esc(r["tier"])}</span>{esc(r["rank"])}'
         out.append(f'<li><button type="button" class="tp-row{" is-first" if r["place"] == 1 else ""}" data-nick="{esc(r["nick"])}" aria-pressed="{"true" if r["place"] == 1 else "false"}">'
@@ -1111,12 +1113,17 @@ TOP_BOARDS = [
 ]
 
 
+TOP_DONORS = ("Топ донатеров", "Больше всех поддержали сервер, в рублях", "Главный меценат сервера")  # то же в js/tops.js
+
+
 def page_tops():
     p = ""
     d = tops_data()
     boards = []
     for key, title, ico, pose, lead, motto in TOP_BOARDS:
         rows = d.get(key, [])
+        if key == "donate" and d.get("donors"):  # суммы в рублях есть с MLWebAPI 1.6.0
+            rows, (title, lead, motto) = d["donors"], TOP_DONORS
         first = rows[0]["nick"] if rows else "Steve"
         boards.append(f"""<section class="tp-board glow" data-board="{key}" data-pose="{pose}" style="--i:{len(boards)}">
   <div class="tp-stage" data-tp-stage>
@@ -1125,12 +1132,12 @@ def page_tops():
   </div>
   <header class="tp-head">
     <span class="tp-ico">{icon(ico)}</span>
-    <div><h2>{esc(title)}</h2><p>{esc(lead)}</p></div>
+    <div><h2>{esc(title)}</h2><p data-tp-lead>{esc(lead)}</p></div>
   </header>
-  <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small>{esc(motto)}</small><a class="tp-profile" data-tp-profile href="player.html?nick={esc(first)}">{icon("user")}Профиль</a></p>
+  <p class="tp-leader"><b data-tp-leader>{esc(first)}</b><small data-tp-motto>{esc(motto)}</small><a class="tp-profile" data-tp-profile href="player.html?nick={esc(first)}">{icon("user")}Профиль</a></p>
   <ol class="tp-list" data-tp-list="{key}">{top_rows(key, rows)}</ol>
 </section>""")
-    return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ привилегий, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops", path="tops") + f"""
+    return head("Топы игроков — MiddleLands", "Лучшие игроки MiddleLands: топ донатеров, онлайна и богачей с 3D-моделями лидеров.", p, "page-tops", path="tops") + f"""
 {nav(p, "tops")}
 <header class="pg-hero pg-hero-sm">
   <div class="pg-hero-in wrap">

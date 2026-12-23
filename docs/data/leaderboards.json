@@ -207,5 +207,67 @@
    "tier": "S",
    "slug": "kitsune"
   }
+ ],
+ "donors": [
+  {
+   "place": 1,
+   "nick": "kiriki_oni",
+   "uuid": "8ebb7770-92bc-3131-846a-cf16e2d163a8",
+   "rub": 2080
+  },
+  {
+   "place": 2,
+   "nick": "Johnbelarus",
+   "uuid": "09124f46-ec34-39e8-a6b7-519c0f112345",
+   "rub": 2060
+  },
+  {
+   "place": 3,
+   "nick": "dear_fox",
+   "uuid": "7ab4540d-5bc4-32aa-8877-82c6c7190d9c",
+   "rub": 1920
+  },
+  {
+   "place": 4,
+   "nick": "King_Shadows_Ri",
+   "uuid": "b7565cb7-e41e-323b-bd79-5b4aebc6f425",
+   "rub": 1280
+  },
+  {
+   "place": 5,
+   "nick": "Maksdobri",
+   "uuid": "2fe2b778-cbf1-3b14-a8c9-058d4805d216",
+   "rub": 760
+  },
+  {
+   "place": 6,
+   "nick": "Egorchik144",
+   "uuid": "8547f053-6a4a-36ac-bf3a-2d06fe0e9038",
+   "rub": 695
+  },
+  {
+   "place": 7,
+   "nick": "Ssconishe",
+   "uuid": "4c3176a9-020b-3422-b01b-84a055d99fca",
+   "rub": 400
+  },
+  {
+   "place": 8,
+   "nick": "__karasik__",
+   "uuid": "4fcca65d-bb72-3dfb-b133-7cf481d9e083",
+   "rub": 399
+  },
+  {
+   "place": 9,
+   "nick": "sistress",
+   "uuid": "f380ca62-1082-3b55-a23e-993dd2c0cdfa",
+   "rub": 363
+  },
+  {
+   "place": 10,
+   "nick": "angel",
+   "uuid": "e38d0b4f-1caf-3304-b9b3-1044e9cd4212",
+   "rub": 267
+  }
  ]
 }

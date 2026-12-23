@@ -12,6 +12,7 @@
   function value(kind, r) {
     if (kind === 'playtime') return fmt(r.hours, r.hours < 100 ? 1 : 0) + ' ч';
     if (kind === 'balance') return fmt(r.balance) + ' ⛃';
+    if (r.rub != null) return fmt(r.rub) + ' ₽';
     return '<span class="tp-tier">' + esc(r.tier || '') + '</span>' + esc(r.rank || '');
   }
   function me() { var s = window.MLAuth && window.MLAuth.session(); return s ? s.nick.toLowerCase() : ''; }
@@ -71,6 +72,16 @@
 
   // живые данные
   function apply(d, live) {
+    // топ в рублях (MLWebAPI 1.6.0+) занимает место топа привилегий
+    if (d.donors && d.donors.length) {
+      var b = document.querySelector('[data-board="donate"]');
+      if (b) {
+        b.querySelector('h2').textContent = 'Топ донатеров';
+        b.querySelector('[data-tp-lead]').textContent = 'Больше всех поддержали сервер, в рублях';
+        b.querySelector('[data-tp-motto]').textContent = 'Главный меценат сервера';
+      }
+      d.donate = d.donors;
+    } else delete d.donate; // сервер ещё без сумм: оставляем рубли из среза
     ['donate', 'playtime', 'balance'].forEach(function (k) { if (d[k] && d[k].length) render(k, d[k]); });
     var up = document.querySelector('[data-tp-updated]');
     if (up && d.updated) up.textContent = (live ? 'Живые данные с сервера · ' : 'Данные на ') + new Date(d.updated).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
