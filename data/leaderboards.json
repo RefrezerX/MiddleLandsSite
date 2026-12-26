@@ -211,21 +211,21 @@
  "donors": [
   {
    "place": 1,
+   "nick": "dear_fox",
+   "uuid": "7ab4540d-5bc4-32aa-8877-82c6c7190d9c",
+   "rub": 2870
+  },
+  {
+   "place": 2,
    "nick": "kiriki_oni",
    "uuid": "8ebb7770-92bc-3131-846a-cf16e2d163a8",
    "rub": 2080
   },
   {
-   "place": 2,
+   "place": 3,
    "nick": "Johnbelarus",
    "uuid": "09124f46-ec34-39e8-a6b7-519c0f112345",
    "rub": 2060
-  },
-  {
-   "place": 3,
-   "nick": "dear_fox",
-   "uuid": "7ab4540d-5bc4-32aa-8877-82c6c7190d9c",
-   "rub": 1920
   },
   {
    "place": 4,
