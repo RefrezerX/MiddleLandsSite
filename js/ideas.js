@@ -9,8 +9,9 @@
   var toast = function (t, k) { if (window.MLToast) window.MLToast(t, k); };
   var all = [], filter = 'top';
 
-  var STATUS = { 'new': ['Новое', 'st-new'], review: ['На рассмотрении', 'st-review'], progress: ['В работе', 'st-progress'], done: ['Реализовано', 'st-done'], rejected: ['Отклонено', 'st-rejected'] };
+  var STATUS = { 'new': ['Новое', 'st-new'], review: ['На рассмотрении', 'st-review'], progress: ['В работе', 'st-progress'], done: ['Решено', 'st-done'], rejected: ['Отклонено', 'st-rejected'] };
   var ICO = {
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     bug: '<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2M12 11v9"/>'
@@ -77,7 +78,8 @@
       '<button type="button" class="id-vote" data-vote="' + esc(x.id) + '" aria-pressed="' + !!x.voted + '" aria-label="Поддержать: ' + esc(x.title) + '">' +
       ico('up') + '<b>' + x.votes + '</b></button>' +
       '<div class="id-main"><p class="id-meta"><span class="id-kind id-' + x.type + '">' + ico(x.type === 'bug' ? 'bug' : 'bulb') + (x.type === 'bug' ? 'Баг' : 'Идея') + '</span>' +
-      '<span class="id-status ' + st[1] + '">' + st[0] + '</span>' + (x.local ? '<span class="id-status st-local">Только у тебя</span>' : '') + '</p>' +
+      '<span class="id-status ' + st[1] + '">' + st[0] + '</span>' + (x.local ? '<span class="id-status st-local">Только у тебя</span>' : '') +
+      (Ideas.canResolve && !x.local ? '<button type="button" class="id-done" role="checkbox" data-done="' + esc(x.id) + '" aria-checked="' + (x.status === 'done') + '" aria-label="Решено: ' + esc(x.title) + '"><i>' + ico('check') + '</i>Решено</button>' : '') + '</p>' +
       '<h3>' + esc(x.title) + '</h3><p class="id-text">' + esc(x.text).replace(/\n/g, '<br>') + '</p>' +
       (x.answer ? '<p class="id-answer"><b>Ответ администрации:</b> ' + esc(x.answer) + '</p>' : '') +
       '<p class="id-by"><img src="https://mc-heads.net/avatar/' + encodeURIComponent(x.author) + '/24" alt="" width="20" height="20" loading="lazy">' + esc(x.author) + ' · ' + when(x.created) + '</p></div></li>';
@@ -95,6 +97,20 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-idea-filter]');
     if (b) { setFilter(b.getAttribute('data-idea-filter')); return; }
+    var dn = e.target.closest('[data-done]');
+    if (dn) {
+      var it = all.filter(function (i) { return String(i.id) === dn.getAttribute('data-done'); })[0];
+      if (!it || dn.disabled) return;
+      dn.disabled = true;
+      Ideas.done(+it.id, it.status !== 'done').then(function (n) {
+        it.status = n.status;
+        render();
+        var again = feed.querySelector('[data-done="' + it.id + '"]');
+        if (again) again.focus({ preventScroll: true });
+        toast(it.status === 'done' ? 'Отмечено как решённое' : 'Отметка «Решено» снята', 'ok');
+      }, function (e3) { dn.disabled = false; toast(esc(e3.message), 'err'); });
+      return;
+    }
     var v = e.target.closest('[data-vote]');
     if (!v) return;
     var s = Auth && Auth.session();

@@ -1,5 +1,5 @@
 /* MiddleLands — хранилище идей и багов.
-   Основной режим: плагин MLWebAPI на игровом сервере (GET /ideas, POST /ideas, POST /ideas/vote).
+   Основной режим: плагин MLWebAPI на игровом сервере (GET /ideas, POST /ideas, POST /ideas/vote, POST /ideas/done).
    Предложения видят все, голос — один на игровой аккаунт (нужен вход в личный кабинет).
    Если сервер недоступен — локальный режим: черновики сохраняются в этом браузере
    и не теряются, но другие игроки их не видят.
@@ -14,11 +14,12 @@
 
   var Ideas = {
     mode: Auth && Auth.API_URL ? 'server' : 'local',
+    canResolve: false, // сервер разрешил этому игроку ставить «Решено»
 
     list: function () {
       if (Ideas.mode === 'local') return Promise.resolve(readLocal());
       var s = Auth.session();
-      return Auth.request('/ideas', { auth: !!(s && !s.demo) }).then(function (d) { return d.ideas || []; }, function (e) {
+      return Auth.request('/ideas', { auth: !!(s && !s.demo) }).then(function (d) { Ideas.canResolve = !!d.canResolve; return d.ideas || []; }, function (e) {
         if (e.status === 0 || e.status === 404 || e.status >= 500) { Ideas.mode = 'local'; return readLocal(); }
         throw e;
       });
@@ -34,6 +35,10 @@
         return Promise.resolve(item);
       }
       return Auth.request('/ideas', { method: 'POST', auth: true, body: idea }).then(function (d) { return d.idea; });
+    },
+
+    done: function (id, done) {
+      return Auth.request('/ideas/done', { method: 'POST', auth: true, body: { id: id, done: done } }).then(function (d) { return d.idea; });
     },
 
     vote: function (id) {

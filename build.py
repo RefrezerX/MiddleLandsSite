@@ -23,7 +23,7 @@ import shop_data as SD
 ROOT = Path(__file__).parent
 OUT = ROOT / "docs"
 MISSING = set()  # картинки, которых пока нет в img/ — печатаются в конце сборки
-ASSET_V = "25"  # меняйте, чтобы браузеры сразу подхватили новые css/js
+ASSET_V = "26"  # меняйте, чтобы браузеры сразу подхватили новые css/js
 
 
 # ------------------------------------------------------------------ helpers
@@ -1410,7 +1410,7 @@ def page_staff():
 # ------------------------------------------------------------------ идеи и баги
 def page_ideas():
     p = ""
-    filters = [("top", "В топе", "up"), ("new", "Новые", "clock"), ("idea", "Идеи", "bulb"), ("bug", "Баги", "bug"), ("done", "Реализовано", "check")]
+    filters = [("top", "В топе", "up"), ("new", "Новые", "clock"), ("idea", "Идеи", "bulb"), ("bug", "Баги", "bug"), ("done", "Решено", "check")]
     tabs = "".join(f'<button type="button" class="chip-btn" aria-pressed="{"true" if k == "top" else "false"}" data-idea-filter="{k}">{icon(i)}{t}</button>'
                    for k, t, i in filters)
     return head("Идеи и баги — MiddleLands", "Предложи идею для сервера MiddleLands или сообщи о баге. Голосуй за лучшие предложения.", p, "page-ideas", path="ideas") + f"""

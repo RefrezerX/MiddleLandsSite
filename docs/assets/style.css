@@ -940,6 +940,14 @@ kbd{font:700 .78em/1 var(--sans);display:inline-block;min-width:2em;text-align:c
 .st-done{color:#6ee7b7;background:rgba(16,185,129,.15)}
 .st-rejected{color:#a1a1aa;background:rgba(113,113,122,.18);text-decoration:line-through}
 .st-local{color:#c4b5fd;background:rgba(139,92,246,.15)}
+.id-done{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-left:auto;padding:4px 10px 4px 6px;border:0;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:.8rem;color:var(--muted);background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px var(--line-2);transition:color .2s,box-shadow .2s}
+.id-done i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1.5px currentColor}
+.id-done .ico{width:14px;height:14px;opacity:0;stroke-width:3}
+.id-done:hover{color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(16,185,129,.5)}
+.id-done[aria-checked="true"]{color:#6ee7b7;background:rgba(16,185,129,.12)}
+.id-done[aria-checked="true"] i{color:#04130d;background:var(--emerald);box-shadow:none}
+.id-done[aria-checked="true"] .ico{opacity:1}
+.id-done:disabled{opacity:.5;cursor:progress}
 .id-card h3{margin:0 0 4px;font:700 1.3rem/1.2 var(--serif)}
 .id-text{margin:0;color:var(--muted);font-size:.97rem;overflow-wrap:anywhere}
 .id-answer{margin:10px 0 0;padding:10px 12px;border-radius:10px;font-size:.92rem;background:rgba(16,185,129,.08);box-shadow:inset 3px 0 0 var(--emerald)}
@@ -1556,28 +1564,28 @@ ul.sp-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:ca
 .px{background-repeat:no-repeat!important;background-position:50%!important}
 .gi-group h2 .ico.px{background-size:contain}
 .sigil .ico.px{background-size:54px;width:54px;height:54px}
-.px-anvil{background-image:url(../img/icons/anvil.png?v=25)!important}
-.px-book{background-image:url(../img/icons/book.png?v=25)!important}
-.px-bulb{background-image:url(../img/icons/bulb.png?v=25)!important}
-.px-campfire{background-image:url(../img/icons/campfire.png?v=25)!important}
-.px-castle{background-image:url(../img/icons/castle.png?v=25)!important}
-.px-coins{background-image:url(../img/icons/coins.png?v=25)!important}
-.px-fish{background-image:url(../img/icons/fish.png?v=25)!important}
-.px-flag{background-image:url(../img/icons/flag.png?v=25)!important}
-.px-flask{background-image:url(../img/icons/flask.png?v=25)!important}
-.px-globe{background-image:url(../img/icons/globe.png?v=25)!important}
-.px-home{background-image:url(../img/icons/home.png?v=25)!important}
-.px-mountain{background-image:url(../img/icons/mountain.png?v=25)!important}
-.px-mug{background-image:url(../img/icons/mug.png?v=25)!important}
-.px-news{background-image:url(../img/icons/news.png?v=25)!important}
-.px-pot{background-image:url(../img/icons/pot.png?v=25)!important}
-.px-shield{background-image:url(../img/icons/shield.png?v=25)!important}
-.px-shop{background-image:url(../img/icons/shop.png?v=25)!important}
-.px-sign{background-image:url(../img/icons/sign.png?v=25)!important}
-.px-skull{background-image:url(../img/icons/skull.png?v=25)!important}
-.px-snow{background-image:url(../img/icons/snow.png?v=25)!important}
-.px-sprout{background-image:url(../img/icons/sprout.png?v=25)!important}
-.px-target{background-image:url(../img/icons/target.png?v=25)!important}
-.px-trophy{background-image:url(../img/icons/trophy.png?v=25)!important}
-.px-user{background-image:url(../img/icons/user.png?v=25)!important}
-.px-wheel{background-image:url(../img/icons/wheel.png?v=25)!important}
+.px-anvil{background-image:url(../img/icons/anvil.png?v=26)!important}
+.px-book{background-image:url(../img/icons/book.png?v=26)!important}
+.px-bulb{background-image:url(../img/icons/bulb.png?v=26)!important}
+.px-campfire{background-image:url(../img/icons/campfire.png?v=26)!important}
+.px-castle{background-image:url(../img/icons/castle.png?v=26)!important}
+.px-coins{background-image:url(../img/icons/coins.png?v=26)!important}
+.px-fish{background-image:url(../img/icons/fish.png?v=26)!important}
+.px-flag{background-image:url(../img/icons/flag.png?v=26)!important}
+.px-flask{background-image:url(../img/icons/flask.png?v=26)!important}
+.px-globe{background-image:url(../img/icons/globe.png?v=26)!important}
+.px-home{background-image:url(../img/icons/home.png?v=26)!important}
+.px-mountain{background-image:url(../img/icons/mountain.png?v=26)!important}
+.px-mug{background-image:url(../img/icons/mug.png?v=26)!important}
+.px-news{background-image:url(../img/icons/news.png?v=26)!important}
+.px-pot{background-image:url(../img/icons/pot.png?v=26)!important}
+.px-shield{background-image:url(../img/icons/shield.png?v=26)!important}
+.px-shop{background-image:url(../img/icons/shop.png?v=26)!important}
+.px-sign{background-image:url(../img/icons/sign.png?v=26)!important}
+.px-skull{background-image:url(../img/icons/skull.png?v=26)!important}
+.px-snow{background-image:url(../img/icons/snow.png?v=26)!important}
+.px-sprout{background-image:url(../img/icons/sprout.png?v=26)!important}
+.px-target{background-image:url(../img/icons/target.png?v=26)!important}
+.px-trophy{background-image:url(../img/icons/trophy.png?v=26)!important}
+.px-user{background-image:url(../img/icons/user.png?v=26)!important}
+.px-wheel{background-image:url(../img/icons/wheel.png?v=26)!important}
