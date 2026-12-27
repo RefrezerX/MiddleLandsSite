@@ -18,7 +18,35 @@
   function icon(n) { return cfg.icons[n] || cfg.icons.news; }
   function ruDate(iso) { var p = String(iso).slice(0, 10).split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; }
   function inline(s) {
-    return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code class="cmd">$1</code>');
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code class="cmd">$1</code>')
+      .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+  }
+  // Остатки разметки Discord: черты «---», цитаты «> », пустой заголовок, вырезанные ссылки и каналы.
+  // «-# » (мелкий текст) остаётся маркером для body(). Исходный пост не меняем.
+  var RULE = /^[-—_*~\s]{3,}$/;
+  function tidy(p) {
+    var n = {}; Object.keys(p).forEach(function (k) { n[k] = p[k]; });
+    var href = p.link && (typeof p.link === 'string' ? p.link : p.link.href);
+    if (href) {
+      href = href.replace(/[`*]+$/, '');
+      if (typeof p.link === 'string') n.link = href;
+      else { n.link = {}; Object.keys(p.link).forEach(function (k) { n.link[k] = p.link[k]; }); n.link.href = href; }
+    }
+    var lines = String(p.body || '').split('\n').map(function (l) {
+      l = l.trim().replace(/^>\s*/, '').replace(/\s*\*{4}(?:\s*(?:или|и|,)\s*\*{4})*/g, ''); // «**@ник** или **@ник**» — ники вырезаны
+      // адрес вырезан вместе с закрывающими знаками: «и **`» → «и **`middlelands.fun`**»
+      if (href && /\*\*`$/.test(l) && (l.match(/`/g) || []).length % 2) l += href.replace(/^https?:\/\//, '').replace(/\/$/, '') + '`**';
+      return l.replace(/(^|\s)([Вв])\s{2,}💬/g, '$1$2 нашем Discord 💬'); // «в #канал 💬» — упоминание канала вырезано
+    }).filter(function (l) { return !RULE.test(l); });
+    if (RULE.test(p.title)) {
+      while (lines.length && !lines[0]) lines.shift();
+      var t = (lines[0] || '').replace(/^(-#|•)\s*/, '').replace(/[*`]/g, '').trim();
+      if (t.length > 90) t = t.slice(0, 87).replace(/\s+\S*$/, '') + '…'; else lines.shift();
+      n.title = t || 'Новости MiddleLands';
+    }
+    n.body = lines.join('\n');
+    if (n.body.trim() === String(n.title).trim()) n.body = ''; // пост в одну строку: текст уже в заголовке
+    return n;
   }
   // та же мини-разметка, что news_body() в build.py: **заголовок** строкой, • пункты, абзацы
   function body(text) {
@@ -29,7 +57,8 @@
       if (!ln) return flush();
       if (ln.indexOf('• ') === 0) { items.push(ln.slice(2)); return; }
       flush();
-      var m = /^\*\*(.+)\*\*$/.exec(ln);
+      if (/^-#\s/.test(ln)) { out.push('<p><small>' + inline(ln.slice(2).trim()) + '</small></p>'); return; }
+      var m = /^\*\*([^*]+)\*\*$/.exec(ln);
       out.push(m ? '<h3>' + esc(m[1]) + '</h3>' : '<p>' + inline(ln) + '</p>');
     });
     flush();
@@ -63,7 +92,7 @@
     if (full) html = body(n.body);
     else {
       var plain = String(n.body || '').split('\n').map(function (l) { return l.trim(); })
-        .filter(function (l) { return l && l.indexOf('**') !== 0; }).map(function (l) { return l.replace(/^•\s*/, ''); }).join(' ');
+        .filter(function (l) { return l && l.indexOf('**') !== 0 && l.indexOf('-#') !== 0; }).map(function (l) { return l.replace(/^•\s*/, '').replace(/\*\*|`/g, ''); }).join(' ');
       html = '<p>' + esc(plain.length > 160 ? plain.slice(0, 160).replace(/\s+\S*$/, '') + '…' : plain) + '</p>';
     }
     var acts = full ? '<div class="nw-act">' +
@@ -111,7 +140,7 @@
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (d) {
       clearTimeout(timer);
-      var posts = (d && d.posts || []).filter(function (p) { return p && p.id && p.title && p.date; });
+      var posts = (d && d.posts || []).filter(function (p) { return p && p.id && p.title && p.date; }).map(tidy);
       if (!posts.length) return; // сервер ещё не прочитал Discord — оставляем собранную версию
       posts.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       if (feed) renderPage(posts);
