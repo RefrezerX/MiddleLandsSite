@@ -354,6 +354,8 @@
     if (cur && !Array.isArray(cur.staff)) cur.staff = [];
     var slot = cur ? sh.filter(function (x) { return x.id === cur.shift; })[0] : null;
     var curTitle = cur ? String((slot && slot.title) || cur.shift).replace(/^Open\s*/, 'Смена ') : null;
+    // часы берём с сервера; запасная строка — если он не прислал смены
+    var offHours = sh.length && sh[0].from && sh[sh.length - 1].to ? sh[sh.length - 1].to + '–' + sh[0].from : '23:00–10:00';
     var today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
     var schedule = Array.isArray(d.schedule) ? d.schedule : [];
     var dates = []; schedule.forEach(function (r) { if (dates.indexOf(r.date) < 0) dates.push(r.date); });
@@ -362,7 +364,7 @@
     var label = { planned: 'план', opened: 'вышел', late: 'опоздал', missed: 'пропуск' };
     box.innerHTML =
       '<div class="st-now">' +
-        '<div><p class="st-card-h">Сейчас по МСК</p><h2>' + (curTitle ? esc(curTitle) : 'Вне смен (23:00–09:00)') + '</h2>' +
+        '<div><p class="st-card-h">Сейчас по МСК</p><h2>' + (curTitle ? esc(curTitle) : 'Вне смен (' + esc(offHours) + ')') + '</h2>' +
         (cur ? '<ul class="st-onduty">' + (cur.staff.length ? cur.staff.map(function (s) {
           return '<li class="' + (s.openedAt ? 'is-on' : '') + '"><img src="' + Auth.skin(s.nick).head + '" alt="" width="24" height="24">' + esc(s.nick) +
             '<small>' + (s.openedAt ? 'с ' + U.time(s.openedAt) : 'ещё не открыл') + '</small></li>'; }).join('') : '<li>Никого по графику</li>') + '</ul>' : '') + '</div>' +

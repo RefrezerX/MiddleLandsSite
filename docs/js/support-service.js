@@ -176,7 +176,7 @@
           actions: meStaff() ? [
             { id: 'msg', title: 'Сообщение в игру', needsText: true, confirm: 'Отправить игроку сообщение?' },
             { id: 'spawn', title: 'Вернуть на спавн', needsText: false, confirm: 'Телепортировать игрока на спавн?' }] : [],
-          shifts: [{ id: 'day', title: 'Open (09:00-16:00)', from: '09:00', to: '16:00' }, { id: 'evening', title: 'Open (16:00-23:00)', from: '16:00', to: '23:00' }],
+          shifts: [{ id: 'day', title: 'Open (10:00-17:00)', from: '10:00', to: '17:00' }, { id: 'evening', title: 'Open (17:00-23:00)', from: '17:00', to: '23:00' }],
           tz: 'Europe/Moscow',
           limits: { titleMax: 80, textMax: 1000, cooldownSec: 300 },
           openTicketId: mine ? mine.id : null,
